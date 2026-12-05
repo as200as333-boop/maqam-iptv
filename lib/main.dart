@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // إخفاء شريط الحالة والأزرار السفلية
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  // تثبيت الشاشة بالوضع الأفقي المناسب للشاشات
-  SystemChrome.setPreferredOrientations([
+  // السماح بالوضعين الأفقي والعمودي معاً
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
