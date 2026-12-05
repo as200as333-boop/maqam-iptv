@@ -66,7 +66,6 @@ class _MaqamAppState extends State<MaqamApp> {
                 double.tryParse(parts[2]) ?? 0.0,
                 double.tryParse(parts[3]) ?? 0.0,
               );
-              // تحديث الواجهة فقط إذا تغيرت الإحداثيات لتقليل استهلاك المعالج
               if (_playerRect != newRect && newRect.width > 0) {
                 setState(() {
                   _playerRect = newRect;
@@ -108,7 +107,6 @@ class _MaqamAppState extends State<MaqamApp> {
                 window.addEventListener('scroll', updateRect, {passive: true});
                 window.addEventListener('resize', updateRect, {passive: true});
                 
-                // استخدام MutationObserver لمراقبة تغيرات الصفحة بدلاً من التحديث العشوائي
                 const observer = new MutationObserver(updateRect);
                 observer.observe(document.body, { childList: true, subtree: true, attributes: true });
                 setTimeout(updateRect, 300);
@@ -264,7 +262,7 @@ class _MaqamAppState extends State<MaqamApp> {
         } else if (await _webController.canGoBack()) {
           _webController.goBack();
         } else {
-          SystemNavigator.pop(); // إغلاق التطبيق عند الرجوع من الصفحة الرئيسية
+          SystemNavigator.pop();
         }
       },
       child: Scaffold(
@@ -293,7 +291,7 @@ class _MaqamAppState extends State<MaqamApp> {
                             child: Video(
                               controller: _videoController,
                               fit: _videoFit,
-                              controls: NoVideoControls,
+                              controls: (state) => const SizedBox.shrink(),
                             ),
                           ),
                           if (_showControls || !fullMode)
@@ -303,3 +301,6 @@ class _MaqamAppState extends State<MaqamApp> {
                               right: 8,
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.close, color: Colors.white),
