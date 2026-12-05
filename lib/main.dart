@@ -38,11 +38,7 @@ class _MaqamAppState extends State<MaqamApp> {
   bool _isFullscreen = false;
   BoxFit _videoFit = BoxFit.contain;
 
-  // إحداثيات مكان المشغل داخل الصفحة (أعلى شاشة القنوات)
   Rect? _playerRect;
-  double _scrollY = 0;
-
-  // إخفاء الأزرار تلقائياً في وضع ملء الشاشة
   bool _showControls = true;
   Timer? _hideTimer;
 
@@ -59,19 +55,23 @@ class _MaqamAppState extends State<MaqamApp> {
       ..addJavaScriptChannel(
         'FlutterPlayer',
         onMessageReceived: (JavaScriptMessage message) {
+          if (!mounted) return;
           final msg = message.message.trim();
           if (msg.startsWith('RECT:')) {
             final parts = msg.substring(5).split(',');
-            if (parts.length == 5) {
-              setState(() {
-                _playerRect = Rect.fromLTWH(
-                  double.parse(parts[0]),
-                  double.parse(parts[1]),
-                  double.parse(parts[2]),
-                  double.parse(parts[3]),
-                );
-                _scrollY = double.parse(parts[4]);
-              });
+            if (parts.length == 4) {
+              final newRect = Rect.fromLTWH(
+                double.tryParse(parts[0]) ?? 12.0,
+                double.tryParse(parts[1]) ?? 175.0,
+                double.tryParse(parts[2]) ?? 0.0,
+                double.tryParse(parts[3]) ?? 0.0,
+              );
+              // تحديث الواجهة فقط إذا تغيرت الإحداثيات لتقليل استهلاك المعالج
+              if (_playerRect != newRect && newRect.width > 0) {
+                setState(() {
+                  _playerRect = newRect;
+                });
+              }
             }
           } else if (msg == 'CLOSE') {
             _closePlayer();
@@ -85,24 +85,33 @@ class _MaqamAppState extends State<MaqamApp> {
           onPageFinished: (String url) {
             _webController.runJavaScript('''
               (function() {
+                if (window._flutterInjected) return;
+                window._flutterInjected = true;
+
                 function sendUrl(src) {
                   if (src && src.startsWith('http') && !src.includes('blob:')) {
                     FlutterPlayer.postMessage(src);
                     updateRect();
                   }
                 }
+
                 function updateRect() {
                   const pw = document.getElementById('pw') || document.querySelector('video')?.parentElement;
                   if (pw) {
                     const r = pw.getBoundingClientRect();
                     if (r.width > 0 && r.height > 0) {
-                      FlutterPlayer.postMessage('RECT:' + r.left + ',' + r.top + ',' + r.width + ',' + r.height + ',' + window.scrollY);
+                      FlutterPlayer.postMessage('RECT:' + r.left + ',' + r.top + ',' + r.width + ',' + r.height);
                     }
                   }
                 }
+
                 window.addEventListener('scroll', updateRect, {passive: true});
                 window.addEventListener('resize', updateRect, {passive: true});
-                setInterval(updateRect, 400);
+                
+                // استخدام MutationObserver لمراقبة تغيرات الصفحة بدلاً من التحديث العشوائي
+                const observer = new MutationObserver(updateRect);
+                observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+                setTimeout(updateRect, 300);
 
                 const origSetAttribute = Element.prototype.setAttribute;
                 Element.prototype.setAttribute = function(name, value) {
@@ -111,6 +120,7 @@ class _MaqamAppState extends State<MaqamApp> {
                   }
                   return origSetAttribute.apply(this, arguments);
                 };
+
                 const videoDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
                 if (videoDesc && videoDesc.set) {
                   Object.defineProperty(HTMLMediaElement.prototype, 'src', {
@@ -120,6 +130,7 @@ class _MaqamAppState extends State<MaqamApp> {
                     }
                   });
                 }
+
                 if (window.Hls) {
                   const origLoadSource = window.Hls.prototype.loadSource;
                   window.Hls.prototype.loadSource = function(url) {
@@ -153,7 +164,6 @@ class _MaqamAppState extends State<MaqamApp> {
         },
       ),
     );
-    // إيقاف مشغل الويب الصامت حتى لا يستهلك الإنترنت مرتين
     _webController.runJavaScript('''
       var v = document.querySelector('video');
       if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
@@ -184,6 +194,7 @@ class _MaqamAppState extends State<MaqamApp> {
       DeviceOrientation.portraitUp,
     ]);
     Future.delayed(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
       SystemChrome.setPreferredOrientations([
         DeviceOrientation.portraitUp,
         DeviceOrientation.portraitDown,
@@ -233,28 +244,27 @@ class _MaqamAppState extends State<MaqamApp> {
 
   @override
   Widget build(BuildContext context) {
-    final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
+    final mediaQuery = MediaQuery.of(context);
+    final isLandscape = mediaQuery.orientation == Orientation.landscape;
     final fullMode = _isFullscreen || isLandscape;
 
-    // حساب مكان المشغل المدمج داخل الصفحة بدقة
-    final topPos = _playerRect != null ? _playerRect!.top : 175.0;
-    final leftPos = _playerRect != null ? _playerRect!.left : 12.0;
-    final boxWidth = _playerRect != null
-        ? _playerRect!.width
-        : MediaQuery.of(context).size.width - 24;
-    final boxHeight =
-        _playerRect != null ? _playerRect!.height : (boxWidth * 9 / 16);
+    final topPos = _playerRect?.top ?? 175.0;
+    final leftPos = _playerRect?.left ?? 12.0;
+    final boxWidth = _playerRect?.width ?? (mediaQuery.size.width - 24);
+    final boxHeight = _playerRect?.height ?? (boxWidth * 9 / 16);
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
         if (fullMode) {
           _exitFullscreen();
         } else if (_currentStreamUrl != null) {
           _closePlayer();
         } else if (await _webController.canGoBack()) {
           _webController.goBack();
+        } else {
+          SystemNavigator.pop(); // إغلاق التطبيق عند الرجوع من الصفحة الرئيسية
         }
       },
       child: Scaffold(
@@ -266,35 +276,30 @@ class _MaqamAppState extends State<MaqamApp> {
           right: !fullMode,
           child: Stack(
             children: [
-              // 1. صفحة موقع مقام الظل (القنوات والأزرار)
               WebViewWidget(controller: _webController),
-
-              // 2. مشغل الفيديو (مدمج داخل الصفحة في العمودي، وملء الشاشة في الأفقي)
-              if (_currentStreamUrl != null && (fullMode || topPos > -boxHeight))
+              if (_currentStreamUrl != null)
                 Positioned(
                   top: fullMode ? 0 : topPos,
                   left: fullMode ? 0 : leftPos,
-                  width: fullMode ? MediaQuery.of(context).size.width : boxWidth,
-                  height:
-                      fullMode ? MediaQuery.of(context).size.height : boxHeight,
+                  width: fullMode ? mediaQuery.size.width : boxWidth,
+                  height: fullMode ? mediaQuery.size.height : boxHeight,
                   child: GestureDetector(
                     onTap: _resetHideTimer,
-                    onDoubleTap: fullMode ? _exitFullscreen : _enterFullscreen,
-                    child: ClipRRect(
-                      borderRadius:
-                          BorderRadius.circular(fullMode ? 0 : 18),
-                      child: Container(
-                        color: Colors.black,
-                        child: Stack(
-                          children: [
-                            Center(
-                              child: Video(
-                                controller: _videoController,
-                                fit: fullMode ? _videoFit : BoxFit.contain,
-                                controls: NoVideoControls,
-                              ),
+                    child: Container(
+                      color: Colors.black,
+                      child: Stack(
+                        children: [
+                          Center(
+                            child: Video(
+                              controller: _videoController,
+                              fit: _videoFit,
+                              controls: NoVideoControls,
                             ),
-
-                            // أزرار التحكم (تظهر في الوضع المدمج أو عند لمس الشاشة في الأفقي)
-                            if (!fullMode || _showControls)
-                              Positioned(
+                          ),
+                          if (_showControls || !fullMode)
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              right: 8,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
