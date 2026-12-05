@@ -22,6 +22,11 @@ jobs:
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
 
       - run: flutter pub get
+
+      - name: Fix InAppWebView Proguard
+        run: |
+          find ~/.pub-cache -name "build.gradle" -path "*flutter_inappwebview_android*" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
+
       - run: flutter build apk --release
 
       - name: Upload APK
