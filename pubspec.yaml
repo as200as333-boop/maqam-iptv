@@ -1,0 +1,35 @@
+name: maqam_iptv
+description: A custom IPTV player application.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # مكتبة تشغيل الفيديو والبث المباشر
+  video_player: ^2.8.6
+  chewie: ^1.8.1
+  
+  # مكتبة الاتصال بالإنترنت وجلب القنوات
+  http: ^1.2.1
+  
+  # مكتبة قراءة وتحليل ملفات وروابط M3U
+  m3u_nullsafe: ^1.0.5
+  
+  # مكتبة لحفظ بيانات الاشتراك على الجهاز
+  shared_preferences: ^2.2.3
+  
+  # أيقونات إضافية للتطبيق
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
