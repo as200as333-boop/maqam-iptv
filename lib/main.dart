@@ -1,37 +1,79 @@
-name: Build Maqam APK
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-on:
-  push:
-    branches: [ main ]
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // إظهار شريط الحالة وأزرار التنقل في الهاتف
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // تثبيت الشاشة بالوضع العمودي لمنع التدوير لملء الشاشة
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
+  runApp(const MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: MaqamWebView(),
+  ));
+}
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
+class MaqamWebView extends StatefulWidget {
+  const MaqamWebView({super.key});
 
-      - name: Create Android Platform Files
-        run: flutter create --project-name maqam_iptv .
+  @override
+  State<MaqamWebView> createState() => _MaqamWebViewState();
+}
 
-      - name: Configure Android Manifest and Gradle
-        run: |
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
-          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
-          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
+class _MaqamWebViewState extends State<MaqamWebView> {
+  late final WebViewController _controller;
 
-      - run: flutter pub get
+  @override
+  void initState() {
+    super.initState();
 
-      - name: Fix InAppWebView Proguard
-        run: |
-          find ~/.pub-cache -name "build.gradle" -path "*flutter_inappwebview_android*" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
+    const PlatformWebViewControllerCreationParams params =
+        PlatformWebViewControllerCreationParams();
 
-      - run: flutter build apk --release
+    final WebViewController controller =
+        WebViewController.fromPlatformCreationParams(params);
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: maqam-iptv-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+    controller
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF000000))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onWebResourceError: (WebResourceError error) {
+            debugPrint('WebView Error: ${error.description}');
+          },
+        ),
+      )
+      ..loadFlutterAsset('assets/index.html');
+
+    if (controller.platform is AndroidWebViewController) {
+      AndroidWebViewController.enableDebugging(false);
+      (controller.platform as AndroidWebViewController)
+          .setMediaPlaybackRequiresUserGesture(false);
+    }
+
+    _controller = controller;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        if (await _controller.canGoBack()) {
+          await _controller.goBack();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: WebViewWidget(controller: _controller),
+        ),
+      ),
+    );
+  }
+}
