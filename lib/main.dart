@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,50 +13,19 @@ void main() async {
   ]);
   runApp(const MaterialApp(
     debugShowCheckedModeBanner: false,
-    home: MaqamWebView(),
+    home: MaqamPlayerScreen(),
   ));
 }
 
-class MaqamWebView extends StatefulWidget {
-  const MaqamWebView({super.key});
+class MaqamPlayerScreen extends StatefulWidget {
+  const MaqamPlayerScreen({super.key});
 
   @override
-  State<MaqamWebView> createState() => _MaqamWebViewState();
+  State<MaqamPlayerScreen> createState() => _MaqamPlayerScreenState();
 }
 
-class _MaqamWebViewState extends State<MaqamWebView> {
-  late final WebViewController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    
-    late final PlatformWebViewControllerCreationParams params;
-    params = const PlatformWebViewControllerCreationParams();
-
-    final WebViewController controller =
-        WebViewController.fromPlatformCreationParams(params);
-
-    controller
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF000000))
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onWebResourceError: (WebResourceError error) {
-            debugPrint('WebView Error: ${error.description}');
-          },
-        ),
-      )
-      ..loadFlutterAsset('assets/index.html');
-
-    if (controller.platform is AndroidWebViewController) {
-      AndroidWebViewController.enableDebugging(false);
-      (controller.platform as AndroidWebViewController)
-          .setMediaPlaybackRequiresUserGesture(false);
-    }
-
-    _controller = controller;
-  }
+class _MaqamPlayerScreenState extends State<MaqamPlayerScreen> {
+  InAppWebViewController? _webViewController;
 
   @override
   Widget build(BuildContext context) {
@@ -65,16 +33,30 @@ class _MaqamWebViewState extends State<MaqamWebView> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        if (await _controller.canGoBack()) {
-          await _controller.goBack();
+        if (_webViewController != null && await _webViewController!.canGoBack()) {
+          await _webViewController!.goBack();
         }
       },
       child: Scaffold(
         backgroundColor: Colors.black,
-        body: SafeArea(
-          top: false,
-          bottom: false,
-          child: WebViewWidget(controller: _controller),
+        body: InAppWebView(
+          initialFile: "assets/index.html",
+          initialSettings: InAppWebViewSettings(
+            javaScriptEnabled: true,
+            mediaPlaybackRequiresUserGesture: false,
+            allowsInlineMediaPlayback: true,
+            allowFileAccessFromFileURLs: true,
+            allowUniversalAccessFromFileURLs: true,
+            mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
+            useWideViewPort: true,
+            domStorageEnabled: true,
+            databaseEnabled: true,
+            userAgent:
+                "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+          ),
+          onWebViewCreated: (controller) {
+            _webViewController = controller;
+          },
         ),
       ),
     );
