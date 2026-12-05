@@ -1,36 +1,48 @@
-name: Build Maqam APK
+name: Build Maqam IPTV APK
 
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
           channel: 'stable'
 
-      - run: flutter create .
+      - name: Create Android Platform Files
+        run: flutter create --platforms=android .
 
-      - name: Configure Android Manifest and Gradle
+      - name: Enable HTTP Traffic & Internet Permission
         run: |
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
-          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
-          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="مقام الظل"/g' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdk = .*/minSdk = 21/g' android/app/build.gradle || true
+          sed -i 's/minSdkVersion .*/minSdkVersion 21/g' android/app/build.gradle || true
 
-      - run: flutter pub get
+      - name: Get Dependencies
+        run: flutter pub get
 
-      - name: Fix InAppWebView Proguard
-        run: |
-          find ~/.pub-cache -name "build.gradle" -path "*flutter_inappwebview_android*" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
-
-      - run: flutter build apk --release
+      - name: Build APK
+        run: flutter build apk --release --split-per-abi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: maqam-iptv-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: Maqam-IPTV-APK
+          path: build/app/outputs/flutter-apk/*.apk
