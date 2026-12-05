@@ -5,11 +5,12 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // إظهار شريط الحالة وأزرار التنقل في الهاتف
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  // تثبيت الشاشة بالوضع العمودي لمنع التدوير لملء الشاشة
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
   ]);
   runApp(const MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -30,9 +31,9 @@ class _MaqamWebViewState extends State<MaqamWebView> {
   @override
   void initState() {
     super.initState();
-
-    const PlatformWebViewControllerCreationParams params =
-        PlatformWebViewControllerCreationParams();
+    
+    late final PlatformWebViewControllerCreationParams params;
+    params = const PlatformWebViewControllerCreationParams();
 
     final WebViewController controller =
         WebViewController.fromPlatformCreationParams(params);
@@ -71,6 +72,8 @@ class _MaqamWebViewState extends State<MaqamWebView> {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: SafeArea(
+          top: false,
+          bottom: false,
           child: WebViewWidget(controller: _controller),
         ),
       ),
