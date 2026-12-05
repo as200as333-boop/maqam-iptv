@@ -139,11 +139,6 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 <button class="p" id="lbtn" style="width:100%;margin-top:6px;padding:12px" onclick="doLogin()">دخول</button>
 <div class="row" style="margin-top:8px;justify-content:center">
   <button type="button" onclick="toggleTvPad()" style="flex:1;font-size:13px">⌨ لوحة الريموت</button>
-  <button type="button" onclick="openInTvBrowser()" style="flex:1;font-size:13px">📺 فتح بالمتصفح</button>
-</div>
-<div class="tv-banner" id="localwarn" hidden>
-  أنت تفتح الملف من عارض الملفات. للحصول على أفضل أداء على الشاشة: افتح متصفح <b>Chrome</b> أو <b>TV Bro</b> واكتب في العنوان:<br>
-  <code dir="ltr" style="color:var(--ac2)">file:///sdcard/Download/</code>
 </div>
 <div class="mu" style="margin-top:10px"><a href="#" onclick="adminLogin();return false" style="color:var(--mu)">دخول الإدارة</a></div>
 </div></div>
@@ -152,8 +147,6 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 <div id="ubar"><span id="un"></span><span id="ud"></span></div>
 <header><div class="brand"><svg class="mk"><use href="#mq-mark"/></svg><span class="wm">مقام الظل</span></div><div class="row" style="margin:0">
 <input id="q" placeholder="بحث..." style="width:130px;margin:0" oninput="S.lim=80;renderList()">
-<button onclick="openInTvBrowser()" title="فتح الصفحة في متصفح الشاشة الكامل">📺 المتصفح</button>
-<button onclick="dlAppOffline()" title="حفظ نسخة مستقلة تعمل بدون رفع على أي جهاز">⬇ حفظ التطبيق</button>
 <button id="adm" onclick="openAdmin()" hidden>⚙ الإدارة</button><button onclick="logout()">خروج</button></div></header>
 <div id="pw"><video id="v" playsinline webkit-playsinline preload="auto"></video><div id="gl"></div><div id="dim"></div><div id="spin" hidden></div><div id="ind" hidden></div>
 <button id="big" hidden aria-label="تشغيل"></button>
@@ -167,7 +160,7 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 <div id="bar"><div><span id="cn">اختر قناة</span><span id="stbadge"></span></div><span><button style="padding:2px 8px" onclick="step(-1)" title="القناة السابقة">›</button> <button style="padding:2px 8px" onclick="step(1)" title="القناة التالية">‹</button> <button style="padding:2px 8px" onclick="fsT()" title="ملء الشاشة">⛶</button></span></div>
 <div id="ov" hidden><div id="ovt"></div><div class="r" id="ovb"></div></div></div>
 <div class="row"><button onclick="step(-1)">› السابقة</button><button onclick="step(1)">التالية ‹</button>
-<button onclick="reload()">↻ تحديث البث</button><button onclick="extOpen()">مشغل خارجي</button><button onclick="extModal(true)" title="تغيير التطبيق">⚙</button></div>
+<button onclick="reload()">↻ تحديث البث</button></div>
 <div class="chips" id="tabs" hidden></div><div class="chips" id="cats"></div><div class="card" id="list" style="margin-top:8px"></div>
 <div class="mu" id="sync" style="margin-top:8px"></div></div></div>
 
@@ -261,7 +254,7 @@ async function pull(quiet){
   }catch(e){
     S.d=jget('mq_data',S.d);inv();
     const hasLocal=S.d.channels.length>0||S.d.accessCodes.length>0||!!S.d.adminHash;
-    $('lst').textContent=hasLocal?'جاهز للدخول (نسخة محفوظة) ✓':'تعذر الاتصال بالسحابة — تأكد من الإنترنت أو افتح بالمتصفح';
+    $('lst').textContent=hasLocal?'جاهز للدخول (نسخة محفوظة) ✓':'تعذر الاتصال بالسحابة — تأكد من الإنترنت';
     if(!quiet&&!hasLocal)toast('تعذر الجلب من السحابة');
     return hasLocal;
   }
@@ -306,7 +299,7 @@ async function tryLogin(c,viaAdmin){
   let u=find(),adm=!u&&await isAdm(),ok=true;
   if(!u&&!adm){ok=await pull(true);u=find();adm=!u&&await isAdm()}
   if(adm){S.admin=true;S.user={owner:'المدير'};L.setItem('mq_sess',JSON.stringify({a:await sha(c)}));enter();refresh();return}
-  if(!u)return showErr(!ok?'تعذر الاتصال بالسحابة من هذا العارض، اضغط "📺 فتح بالمتصفح" بالأسفل':viaAdmin?'كلمة مرور الإدارة غير صحيحة':'رمز الدخول غير صحيح. تأكد منه وأعد المحاولة');
+  if(!u)return showErr(!ok?'تعذر الاتصال بالسحابة، تأكد من الإنترنت وأعد المحاولة':viaAdmin?'كلمة مرور الإدارة غير صحيحة':'رمز الدخول غير صحيح. تأكد منه وأعد المحاولة');
   if(expired(u))return showErr('انتهت صلاحية اشتراكك بتاريخ '+u.expiresAt+'. تواصل مع المدير للتجديد');
   S.user=u;L.setItem('mq_sess',JSON.stringify({c:u.code}));enter();refresh();
 }
@@ -396,7 +389,7 @@ function fav(id){S.favs.has(id)?S.favs.delete(id):S.favs.add(id);L.setItem('mq_f
 function playId(id){const c=chs().find(x=>x.id===id);if(c)play(c,true)}
 const xsOf=c=>{const m=/^(.+)\/series\/([^/]+)\/([^/]+)\/#xs=(\d+)$/.exec(c.url||'');return m?{h:m[1],u:m[2],p:m[3],id:m[4]}:null};
 function step(d,auto){
-  const l=vis();if(!l.length)return;let i=l.findIndex(c=>S.cur&&S.cur.id===S.cur.id),n=(i+d+l.length)%l.length;
+  const l=vis();if(!l.length)return;let i=l.findIndex(c=>S.cur&&c.id===S.cur.id),n=(i+d+l.length)%l.length;
   for(let k=0;k<l.length&&l[n].ok===false;k++)n=(n+d+l.length)%l.length;
   play(l[n],!auto);
 }
@@ -467,8 +460,6 @@ function play(ch,viaUser){
   const xs=xsOf(ch);if(xs){if(viaUser)openSeries(ch,xs);return}
   S.cur=ch;S.played=false;L.setItem('mq_last',ch.id);
   const n=vis().findIndex(c=>c.id===ch.id)+1;$('cn').textContent=(n?n+' · ':'')+ch.name;$('stbadge').textContent='';mark();
-  const e=getExt();
-  if(viaUser&&e&&e.pkg!=='m3u'&&L.getItem('mq_always')==='1'){stopV();ov('فُتحت «'+ch.name+'» في '+e.label+'. ارجع هنا واضغط التالية.',[['إعادة الفتح',()=>extOpen(),1]]);return extOpen()}
   load(ch);
 }
 
@@ -548,7 +539,7 @@ function tryCand(ch,my){
     }else{lastPos=v.currentTime;stallCount=0}
   },3000);
 
-  S.t=setTimeout(()=>{if(!videoVerified)next()},getExt()?9000:14000);
+  S.t=setTimeout(()=>{if(!videoVerified)next()},14000);
 
   if(cand.mode==='native'){
     v.src=cand.url;
@@ -607,51 +598,10 @@ function tryCand(ch,my){
 function reload(){if(S.cur)load(S.cur)}
 function fail(ch){
   if(S.cur!==ch)return;stopV();
-  const e=getExt(),px=getProxy();
-  const why=mixed(ch.url)&&!px?'المتصفح يحظر بث HTTP غير المشفر (أضف بروكسي من الإدارة أو افتح الملف محلياً)':'تعذر تشغيل القناة من المصدر حالياً';
-  ov(why+(e?' — سيتم فتحها في '+e.label:''),[['فتح في تطبيق خارجي',()=>extOpen(),1],['إعادة المحاولة',()=>load(ch)],['التالية',()=>step(1,true)],['إغلاق',()=>ov('')]]);
-  if(e&&L.getItem('mq_auto')!=='0')setTimeout(()=>{if(S.cur===ch)extOpen()},350);
-  else if(!e&&!L.getItem('mq_skip'))extModal(true,true);
+  const px=getProxy();
+  const why=mixed(ch.url)&&!px?'المتصفح يحظر بث HTTP غير المشفر (أضف بروكسي من الإدارة)':'تعذر تشغيل القناة من المصدر حالياً';
+  ov(why,[['إعادة المحاولة',()=>load(ch),1],['التالية',()=>step(1,true)],['إغلاق',()=>ov('')]]);
 }
-
-/* ===== المشغل الخارجي ===== */
-const getExt=()=>jget('mq_ext',null);
-let away=0,gone=false;
-function extUrl(){return S.cur?S.cur.url:''}
-function extOpen(){const e=getExt();if(!S.cur)return toast('اختر قناة أولاً');if(!e)return extModal(true);launch(e.pkg)}
-function launch(pkg){
-  const u=extUrl();if(!u)return;away=Date.now();
-  if(pkg==='m3u')return dlM3U(S.cur?[S.cur]:vis(),'channel.m3u');
-  if(pkg==='ios'){const b=encodeURIComponent(location.href.split('#')[0]);location.href='vlc-x-callback://x-callback-url/stream?url='+encodeURIComponent(u)+'&x-success='+b+'&x-cancel='+b;return}
-  const m=u.match(/^(https?):\/\/(.*)$/i);if(!m){copyTxt(u);return}
-  location.href='intent://'+m[2]+'#Intent;scheme='+m[1].toLowerCase()+';action=android.intent.action.VIEW;type=video/*;'+(pkg?'package='+pkg+';':'')+'end';
-  setTimeout(()=>toast('إن لم يفتح التطبيق تأكد من تثبيته'),1500);
-}
-function extModal(force,first){
-  const ua=navigator.userAgent,sv=getExt();
-  const apps=/android/i.test(ua)?[['VLC','org.videolan.vlc'],['MX Player','com.mxtech.videoplayer.ad'],['أي مشغل','']]:/iphone|ipad/i.test(ua)?[['VLC','ios']]:[['VLC (ملف M3U)','m3u']];
-  mod(`<h3 style="margin:0 0 6px">${first?'إعداد لأول مرة: بأي تطبيق تفتح القنوات التي لا تعمل؟':'التطبيق الخارجي'}</h3>
-  ${apps.map(a=>`<button class="p" style="width:100%;margin:4px 0" onclick="pickExt('${a[1]}','${a[0]}')">${sv&&sv.pkg===a[1]?'✓ ':''}فتح في ${a[0]}</button>`).join('')}
-  <label class="k"><input type="checkbox" id="x1" ${L.getItem('mq_auto')!=='0'?'checked':''}> افتح تلقائياً عند تعثر القناة</label>
-  <label class="k"><input type="checkbox" id="x2" ${L.getItem('mq_always')==='1'?'checked':''}> افتح كل قناة أختارها مباشرة في التطبيق</label>
-  <div class="row"><button onclick="dlM3U(vis(),'my-channels.m3u')">تحميل كل قنواتي (M3U)</button>
-  ${sv?'<button class="d" onclick="L.removeItem(\'mq_ext\');closeM()">نسيان التطبيق</button>':''}
-  <button onclick="L.setItem('mq_skip','1');closeM()">ليس الآن</button></div>`);
-}
-function pickExt(pkg,label){
-  L.setItem('mq_ext',JSON.stringify({pkg,label}));L.setItem('mq_auto',$('x1').checked?'1':'0');
-  L.setItem('mq_always',$('x2').checked&&pkg!=='m3u'?'1':'0');closeM();launch(pkg);
-}
-function dlM3U(list,name){
-  const c=t=>String(t||'').replace(/[\r\n,"]+/g,' ');
-  const txt='#EXTM3U\n'+list.map(x=>`#EXTINF:-1 tvg-logo="${c(x.logo)}" group-title="${c(x.category||'عام')}",${c(x.name)}\n${x.url}`).join('\n')+'\n';
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'audio/x-mpegurl'}));a.download=name;document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);toast('تم تنزيل الملف');
-}
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(Date.now()-away<10000)gone=true}
-  else if(gone){gone=false;ov('');closeM();if($('pw').classList.contains('fs'))fsT();pull(true).then(()=>{renderCats();renderList()})}
-});
 
 /* ===== التنقل: شاشة كاملة، سحب، أرقام، وريموت التلفزيون ===== */
 function fsT(){PL.fs()}
@@ -706,7 +656,7 @@ function openAdmin(){
    <input id="pxu" value="${esc(getProxy())}" placeholder="https://your-worker.workers.dev" dir="ltr">
    <div class="row"><button class="p" onclick="saveProxy()">حفظ البروكسي</button><button onclick="testProxy()">اختبار البروكسي</button><button onclick="$('pxu').value='';saveProxy()">إلغاء البروكسي</button></div>
    <div class="mu" style="margin-top:8px">رابط Google Drive (Apps Script)</div><input id="du" value="${esc(DRIVE)}" dir="ltr">
-   <div class="row"><button class="p" onclick="saveDrive()">حفظ الرابط واختباره</button><button onclick="$('du').value=DEF_URL">الافتراضي</button><button onclick="syncNow()">مزامنة الآن</button><button onclick="dlAppOffline()">⬇ حفظ نسخة مستقلة</button></div>
+   <div class="row"><button class="p" onclick="saveDrive()">حفظ الرابط واختباره</button><button onclick="$('du').value=DEF_URL">الافتراضي</button><button onclick="syncNow()">مزامنة الآن</button></div>
    <div class="mu" style="margin-top:8px">كلمة مرور إدارة جديدة:</div><input id="np" type="password"><button onclick="newPw()">تغيير</button>
    <div class="mu" style="margin-top:8px">كود Apps Script (إن أردت إعادة النشر):</div><textarea rows="4" dir="ltr" readonly onclick="this.select()">${esc(SCRIPT)}</textarea></details>`);admList();xtPre();
 }
@@ -1141,119 +1091,9 @@ v.volume=sv('mq_vol',1);v.defaultPlaybackRate=spd;setBr(br);vsl();sync();ui(true
 return{fs,levels,reset,ui};
 })();
 
-/* ===== فتح التطبيق في متصفح التلفزيون الكامل ===== */
-function openInTvBrowser(){
-  const userCode=(S.user&&S.user.code)?S.user.code:($('code')?$('code').value.trim():'');
-  const baseUrl=location.href.split('#')[0];
-  const targetUrl=userCode?(baseUrl+'#code='+encodeURIComponent(userCode)):baseUrl;
-
-  if(isLocalFile()){
-    mod(`<h3 style="margin:0 0 8px">📺 طريقة الفتح في متصفح الشاشة</h3>
-      <div class="mu" style="margin-bottom:10px">عارض الملفات المدمج في الشاشة محدود. لفتحه في المتصفح الكامل:</div>
-      <div style="background:#171921;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;font-size:13px;line-height:1.8">
-        1. افتح متصفح <b>Google Chrome</b> أو <b>TV Bro</b> مباشرة على الشاشة.<br>
-        2. اضغط على شريط كتابة الموقع بالأعلى واكتب:<br>
-        <code dir="ltr" style="color:var(--ac2);font-size:14px">file:///sdcard/Download/</code><br>
-        3. اضغط <b>Enter</b> ثم اختر ملف <b>مقام الظل</b> وأضفه للمفضلة <b>★</b>.
-      </div>
-      <div class="row">
-        <button class="p" onclick="copyTxt('file:///sdcard/Download/')" style="flex:1">📋 نسخ أمر المجلد</button>
-        <button onclick="copyTxt(${JSON.stringify(baseUrl)})" style="flex:1">📋 نسخ مسار الملف</button>
-      </div>
-      <div class="row"><button onclick="closeM()" style="width:100%">إغلاق</button></div>`);
-    return;
-  }
-
-  copyTxt(targetUrl);
-  const m=targetUrl.match(/^(https?):\/\/(.*)$/i);
-  if(/android/i.test(navigator.userAgent)&&m){
-    toast('جارٍ طلب فتح المتصفح على الشاشة...');
-    const intent='intent://'+m[2]+'#Intent;scheme='+m[1].toLowerCase()+';action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
-    try{location.href=intent}catch(e){}
-    setTimeout(()=>{try{window.open(targetUrl,'_system')||window.open(targetUrl,'_blank')}catch(e){}},400);
-  }else{
-    try{window.open(targetUrl,'_blank','noopener')}catch(e){}
-    toast('تم فتح نافذة المتصفح ونسخ الرابط السريع ✓');
-  }
-}
-
-/* ===== حفظ نسخة محلية نظيفة ذاتية (تعمل بدون إنترنت أو رفع) ===== */
-async function dlAppOffline(){
-  try{
-    const clone=document.documentElement.cloneNode(true);
-    /* تنظيف الحالة الديناميكية قبل التصدير حتى يفتح الملف نظيفاً تماماً */
-    clone.querySelectorAll('script[data-embedded]').forEach(el=>el.remove());
-    const cLogin=clone.querySelector('#login'),cApp=clone.querySelector('#app'),cMd=clone.querySelector('#md');
-    if(cLogin)cLogin.hidden=false;
-    if(cApp)cApp.hidden=true;
-    if(cMd)cMd.hidden=true;
-    const cList=clone.querySelector('#list'),cCats=clone.querySelector('#cats'),cTabs=clone.querySelector('#tabs');
-    if(cList)cList.innerHTML='';
-    if(cCats)cCats.innerHTML='';
-    if(cTabs){cTabs.innerHTML='';cTabs.hidden=true}
-    const cVid=clone.querySelector('#v');if(cVid)cVid.removeAttribute('src');
-
-    const scr=document.createElement('script');
-    scr.setAttribute('data-embedded','1');
-    const payload={
-      channels:S.d.channels,
-      accessCodes:S.d.accessCodes,
-      adminHash:S.d.adminHash,
-      updatedAt:S.d.updatedAt||new Date().toISOString(),
-      proxyUrl:getProxy()
-    };
-    scr.textContent='window.__EMBEDDED_DB__='+JSON.stringify(payload).replace(/<\/script/gi,'<\\/script')+';';
-    clone.querySelector('head').prepend(scr);
-
-    const html='<!DOCTYPE html>\n'+clone.outerHTML;
-    const blob=new Blob([html],{type:'text/html;charset=utf-8'});
-    const userCode=(S.user&&S.user.code)?S.user.code:'';
-    const baseUrl=location.href.split('#')[0];
-    const quickUrl=userCode?(baseUrl+'#code='+encodeURIComponent(userCode)):baseUrl;
-    let canShare=false;
-    try{const f=new File([blob],'مقام-الظل.html',{type:'text/html'});canShare=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}
-
-    mod(`<h3 style="margin:0 0 8px">حفظ التطبيق وفتحه على الشاشة</h3>
-      <div class="mu" style="margin-bottom:10px">تحتوي النسخة على <b>${S.d.channels.length}</b> قناة وكافة الإعدادات والارتباط السحابي.</div>
-      ${!isLocalFile()?`<div style="background:#171921;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px">
-        <div style="font-weight:700;color:var(--ac2);margin-bottom:4px">📺 لشاشات التلفزيون وبوكس الأندرويد:</div>
-        <div class="mu">لحفظ الصفحة وفتحها فوراً بالريموت أضفها إلى <b>المفضلة / الإشارات المرجعية (Bookmarks ★)</b> في قائمة المتصفح بالأعلى.</div>
-        <div class="row" style="margin-bottom:0"><button class="p" id="cpurl" style="flex:1">📋 نسخ رابط الدخول السريع</button></div>
-      </div>`:''}
-      <div class="row">
-        ${canShare?'<button class="p" id="shbtn" style="flex:1">📤 مشاركة / حفظ في الملفات</button>':''}
-        <button class="p" id="dlbtn" style="flex:1">⬇ تنزيل ملف HTML مستقل</button>
-      </div>
-      <div class="row" style="margin-top:10px"><button id="clm" onclick="closeM()" style="width:100%">إغلاق</button></div>`);
-
-    const firstBtn=$('cpurl')||$('shbtn')||$('dlbtn')||$('clm');
-    if(firstBtn)setTimeout(()=>firstBtn.focus(),50);
-
-    if($('cpurl'))$('cpurl').onclick=()=>{
-      copyTxt(quickUrl);
-      toast('تم نسخ رابط الدخول السريع — أضفه لمفضلة المتصفح ★');
-    };
-    if($('shbtn'))$('shbtn').onclick=()=>{
-      const f=new File([blob],'مقام-الظل.html',{type:'text/html'});
-      navigator.share({files:[f],title:'مقام الظل'}).catch(()=>{});
-    };
-    $('dlbtn').onclick=()=>{
-      try{
-        const a=document.createElement('a');
-        a.href=URL.createObjectURL(blob);
-        a.download='مقام-الظل.html';
-        document.body.appendChild(a);a.click();
-        setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
-        toast('بدأ تنزيل الملف المستقل ✓');
-      }catch(err){toast('متصفح الشاشة لا يدعم تنزيل الملفات')}
-    };
-  }catch(e){toast('تعذر فتح نافذة الحفظ')}
-}
-
 /* ===== بدء التشغيل ===== */
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
 $('code').addEventListener('input',()=>{$('lerr').hidden=true});
-if(isLocalFile())$('localwarn').hidden=false;
 (function initApp(){
   try{
     const m=location.hash.match(/code=([^&]+)/)||location.search.match(/[?&]code=([^&]+)/);
