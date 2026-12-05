@@ -37,6 +37,30 @@ jobs:
 
       - name: Disable lint
         run: |
-          F=android/app/build.gradle.kts
-          if [ -f "$F" ]; then
-            sed -i '0,/^android {/s//android {\n    lint {\n        ch
+          if [ -f android/app/build.gradle.kts ]; then
+          cat >> android/app/build.gradle.kts <<'EOF'
+          android {
+              lint {
+                  checkReleaseBuilds = false
+                  abortOnError = false
+              }
+          }
+          EOF
+          else
+          cat >> android/app/build.gradle <<'EOF'
+          android {
+              lint {
+                  checkReleaseBuilds false
+                  abortOnError false
+              }
+          }
+          EOF
+          fi
+
+      - run: flutter pub get
+      - run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maqam-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
