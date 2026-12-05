@@ -5,9 +5,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // إخفاء شريط الحالة والأزرار السفلية
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  // السماح بالوضعين الأفقي والعمودي معاً
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -33,24 +31,52 @@ class _MaqamWebViewState extends State<MaqamWebView> {
   @override
   void initState() {
     super.initState();
-    _controller = WebViewController()
+    
+    late final PlatformWebViewControllerCreationParams params;
+    params = const PlatformWebViewControllerCreationParams();
+
+    final WebViewController controller =
+        WebViewController.fromPlatformCreationParams(params);
+
+    controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF000000))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onWebResourceError: (WebResourceError error) {
+            debugPrint('WebView Error: ${error.description}');
+          },
+        ),
+      )
       ..loadFlutterAsset('assets/index.html');
 
-    // السماح بالتشغيل التلقائي للفيديو داخل أندرويد
-    if (_controller.platform is AndroidWebViewController) {
+    if (controller.platform is AndroidWebViewController) {
       AndroidWebViewController.enableDebugging(false);
-      (_controller.platform as AndroidWebViewController)
+      (controller.platform as AndroidWebViewController)
           .setMediaPlaybackRequiresUserGesture(false);
     }
+
+    _controller = controller;
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: WebViewWidget(controller: _controller),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        if (await _controller.canGoBack()) {
+          await _controller.goBack();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          top: false,
+          bottom: false,
+          child: WebViewWidget(controller: _controller),
+        ),
+      ),
     );
   }
 }
