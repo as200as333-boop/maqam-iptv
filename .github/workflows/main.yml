@@ -1,48 +1,37 @@
-name: Build Maqam IPTV APK
+name: Build Maqam APK
 
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.24.0'
           channel: 'stable'
 
       - name: Create Android Platform Files
-        run: flutter create --platforms=android .
+        run: flutter create --project-name maqam_iptv .
 
-      - name: Enable HTTP Traffic & Internet Permission
+      - name: Configure Android Manifest and Gradle
         run: |
-          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
-          sed -i 's/android:label="[^"]*"/android:label="مقام الظل"/g' android/app/src/main/AndroidManifest.xml
-          sed -i 's/minSdk = .*/minSdk = 21/g' android/app/build.gradle || true
-          sed -i 's/minSdkVersion .*/minSdkVersion 21/g' android/app/build.gradle || true
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/' android/app/build.gradle.kts || true
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle || true
 
-      - name: Get Dependencies
-        run: flutter pub get
+      - run: flutter pub get
 
-      - name: Build APK
-        run: flutter build apk --release --split-per-abi
+      - name: Fix InAppWebView Proguard
+        run: |
+          find ~/.pub-cache -name "build.gradle" -path "*flutter_inappwebview_android*" -exec sed -i 's/proguard-android.txt/proguard-android-optimize.txt/g' {} +
+
+      - run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Maqam-IPTV-APK
-          path: build/app/outputs/flutter-apk/*.apk
+          name: maqam-iptv-release
+          path: build/app/outputs/flutter-apk/app-release.apk
