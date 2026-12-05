@@ -5,16 +5,18 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+const _allOrientations = [
+  DeviceOrientation.portraitUp,
+  DeviceOrientation.portraitDown,
+  DeviceOrientation.landscapeLeft,
+  DeviceOrientation.landscapeRight,
+];
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
+  SystemChrome.setPreferredOrientations(_allOrientations);
   runApp(const MaterialApp(
     debugShowCheckedModeBanner: false,
     home: MaqamApp(),
@@ -34,7 +36,8 @@ class _MaqamAppState extends State<MaqamApp> {
   late final VideoController _videoController;
 
   String? _currentStreamUrl;
-  bool _isLandscape = false;
+  Rect? _slot; // مكان خانة المشغل داخل الصفحة
+  bool _fullscreen = false;
   BoxFit _videoFit = BoxFit.contain;
 
   @override
@@ -54,6 +57,15 @@ class _MaqamAppState extends State<MaqamApp> {
           if (url.startsWith('http')) {
             _playStream(url);
           }
+        },
+      )
+      ..addJavaScriptChannel(
+        'FlutterRect',
+        onMessageReceived: (JavaScriptMessage message) {
+          final p = message.message.split(',').map(double.tryParse).toList();
+          if (p.length != 4 || p.contains(null)) return;
+          final r = Rect.fromLTWH(p[0]!, p[1]!, p[2]!, p[3]!);
+          if (r != _slot && mounted) setState(() => _slot = r);
         },
       )
       ..setNavigationDelegate(
@@ -89,6 +101,23 @@ class _MaqamAppState extends State<MaqamApp> {
                     return origLoadSource.apply(this, arguments);
                   };
                 }
+
+                // إرسال مكان خانة المشغل (#pw) ليوضع فيها الفيديو
+                let raf = 0;
+                function report() {
+                  if (raf) return;
+                  raf = requestAnimationFrame(function() {
+                    raf = 0;
+                    const pw = document.getElementById('pw');
+                    if (!pw) return;
+                    const r = pw.getBoundingClientRect();
+                    FlutterRect.postMessage([r.left, r.top, r.width, r.height].join(','));
+                  });
+                }
+                window.addEventListener('scroll', report, true);
+                window.addEventListener('resize', report);
+                setInterval(report, 400);
+                report();
               })();
             ''');
           },
@@ -103,64 +132,38 @@ class _MaqamAppState extends State<MaqamApp> {
   }
 
   void _playStream(String url) {
+    // كتم فيديو الصفحة حتى لا يتكرر الصوت
+    _webController.runJavaScript(
+        "document.querySelectorAll('video').forEach(function(v){v.muted=true})");
     if (_currentStreamUrl == url) return;
-    setState(() {
-      _currentStreamUrl = url;
-    });
+    setState(() => _currentStreamUrl = url);
     _player.open(
       Media(
         url,
-        httpHeaders: {
-          'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18',
-        },
+        httpHeaders: {'User-Agent': 'VLC/3.0.18 LibVLC/3.0.18'},
       ),
     );
   }
 
-  void _toggleOrientation() {
-    setState(() {
-      _isLandscape = !_isLandscape;
-    });
-    if (_isLandscape) {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-    } else {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-      ]);
-    }
-    Future.delayed(const Duration(seconds: 1), () {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
-    });
-  }
-
   void _toggleFit() {
     setState(() {
-      _videoFit = _videoFit == BoxFit.contain ? BoxFit.fill : BoxFit.contain;
+      _videoFit = _videoFit == BoxFit.contain ? BoxFit.cover : BoxFit.contain;
     });
   }
 
-  void _closePlayer() {
-    _player.stop();
-    setState(() {
-      _currentStreamUrl = null;
-      _isLandscape = false;
-    });
+  void _enterFullscreen() {
+    setState(() => _fullscreen = true);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  void _exitFullscreen() {
+    setState(() => _fullscreen = false);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    Future.delayed(const Duration(milliseconds: 500), () {
-      SystemChrome.setPreferredOrientations([
-        DeviceOrientation.portraitUp,
-        DeviceOrientation.portraitDown,
-        DeviceOrientation.landscapeLeft,
-        DeviceOrientation.landscapeRight,
-      ]);
+    Future.delayed(const Duration(milliseconds: 600), () {
+      SystemChrome.setPreferredOrientations(_allOrientations);
     });
   }
 
@@ -170,102 +173,113 @@ class _MaqamAppState extends State<MaqamApp> {
     super.dispose();
   }
 
+  Widget _btn(IconData icon, String label, VoidCallback onTap) {
+    return ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.black87,
+        foregroundColor: const Color(0xFFD4AF37),
+        side: const BorderSide(color: Color(0xFFD4AF37)),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        minimumSize: const Size(0, 32),
+      ),
+      onPressed: onTap,
+      icon: Icon(icon, size: 16),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isCurrentlyLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
-        if (_currentStreamUrl != null) {
-          _closePlayer();
+        if (_fullscreen) {
+          _exitFullscreen();
         } else if (await _webController.canGoBack()) {
           _webController.goBack();
         }
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF07080C),
-        body: SafeArea(
-          top: !isCurrentlyLandscape,
-          bottom: !isCurrentlyLandscape,
-          left: !isCurrentlyLandscape,
-          right: !isCurrentlyLandscape,
-          child: Stack(
-            children: [
-              WebViewWidget(controller: _webController),
-              if (_currentStreamUrl != null)
-                Positioned.fill(
-                  child: Container(
-                    color: Colors.black,
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Video(
-                            controller: _videoController,
-                            fit: _videoFit,
-                          ),
-                        ),
-                        Positioned(
-                          top: 14,
-                          right: 14,
-                          left: 14,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        body: Stack(
+          children: [
+            SafeArea(
+              child: Stack(
+                children: [
+                  WebViewWidget(controller: _webController),
+                  // الفيديو داخل الخانة المخصصة
+                  if (_currentStreamUrl != null && _slot != null && !_fullscreen)
+                    Positioned(
+                      left: _slot!.left,
+                      top: _slot!.top,
+                      width: _slot!.width,
+                      height: _slot!.height,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Container(
+                          color: Colors.black,
+                          child: Stack(
                             children: [
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.black87,
-                                  foregroundColor: const Color(0xFFD4AF37),
-                                  side: const BorderSide(
-                                      color: Color(0xFFD4AF37)),
+                              Positioned.fill(
+                                child: Video(
+                                  controller: _videoController,
+                                  fit: _videoFit,
+                                  controls: NoVideoControls,
                                 ),
-                                onPressed: _closePlayer,
-                                icon: const Icon(Icons.close, size: 18),
-                                label: const Text("إغلاق"),
                               ),
-                              Row(
-                                children: [
-                                  ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.black87,
-                                      foregroundColor: const Color(0xFFD4AF37),
-                                      side: const BorderSide(
-                                          color: Color(0xFFD4AF37)),
-                                    ),
-                                    onPressed: _toggleFit,
-                                    icon: const Icon(Icons.aspect_ratio,
-                                        size: 18),
-                                    label: Text(_videoFit == BoxFit.contain
-                                        ? "تمديد"
-                                        : "أصلي"),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.black87,
-                                      foregroundColor: const Color(0xFFD4AF37),
-                                      side: const BorderSide(
-                                          color: Color(0xFFD4AF37)),
-                                    ),
-                                    onPressed: _toggleOrientation,
-                                    icon: const Icon(Icons.screen_rotation,
-                                        size: 18),
-                                    label: Text(isCurrentlyLandscape
-                                        ? "عمودي"
-                                        : "أفقي"),
-                                  ),
-                                ],
+                              Positioned(
+                                right: 8,
+                                bottom: 8,
+                                child: Row(
+                                  children: [
+                                    _btn(Icons.aspect_ratio, 'ملء', _toggleFit),
+                                    const SizedBox(width: 6),
+                                    _btn(Icons.fullscreen, 'شاشة كاملة',
+                                        _enterFullscreen),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
+                ],
+              ),
+            ),
+            // وضع الشاشة الكاملة
+            if (_currentStreamUrl != null && _fullscreen)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Video(
+                          controller: _videoController,
+                          fit: _videoFit,
+                          controls: NoVideoControls,
+                        ),
+                      ),
+                      Positioned(
+                        top: 14,
+                        left: 14,
+                        right: 14,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _btn(Icons.close, 'رجوع', _exitFullscreen),
+                            _btn(Icons.aspect_ratio,
+                                _videoFit == BoxFit.contain ? 'تمديد' : 'أصلي',
+                                _toggleFit),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
