@@ -1,35 +1,32 @@
-name: maqam_iptv
-description: A custom IPTV player application.
-publish_to: 'none'
-version: 1.0.0+1
+name: Build Maqam APK
 
-environment:
-  sdk: '>=3.0.0 <4.0.0'
+on:
+  push:
+    branches: [ main ]
 
-dependencies:
-  flutter:
-    sdk: flutter
-  
-  # مكتبة تشغيل الفيديو والبث المباشر
-  video_player: ^2.8.6
-  chewie: ^1.8.1
-  
-  # مكتبة الاتصال بالإنترنت وجلب القنوات
-  http: ^1.2.1
-  
-  # مكتبة قراءة وتحليل ملفات وروابط M3U
-  m3u_nullsafe: ^1.0.5
-  
-  # مكتبة لحفظ بيانات الاشتراك على الجهاز
-  shared_preferences: ^2.2.3
-  
-  # أيقونات إضافية للتطبيق
-  cupertino_icons: ^1.0.6
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      
+      # إنشاء ملفات الأندرويد الأساسية
+      - run: flutter create .
+      
+      # تفعيل صلاحية الإنترنت والسماح بروابط HTTP المختلطة وتغيير اسم التطبيق
+      - name: Configure Android Manifest
+        run: |
+          sed -i 's/android:label="maqam_iptv"/android:label="مقام الظل" android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i \    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>' android/app/src/main/AndroidManifest.xml
 
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
-
-flutter:
-  uses-material-design: true
+      - run: flutter pub get
+      - run: flutter build apk --release
+      
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maqam-alzil-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
