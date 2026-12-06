@@ -118,6 +118,9 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 #pw:not(.ui) #bar>*{pointer-events:none}
 #pw:not(.ui){cursor:none}
 #pw.fs #bar{top:calc(8px + env(safe-area-inset-top))}
+.eb{min-width:42px;padding:7px 10px;font-weight:700}
+.eb.w{color:var(--mu);border-style:dashed}.eb.w::after{content:" ✓";font-size:11px}
+.eb.on{background:linear-gradient(135deg,#f0d27a,#c9a24b);color:#1a1300;border-color:transparent}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dd8e"/><stop offset=".55" stop-color="#c9a24b"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
@@ -147,11 +150,11 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 <div id="ubar"><span id="un"></span><span id="ud"></span></div>
 <header><div class="brand"><svg class="mk"><use href="#mq-mark"/></svg><span class="wm">مقام الظل</span></div><div class="row" style="margin:0">
 <input id="q" placeholder="بحث..." style="width:130px;margin:0" oninput="S.lim=80;renderList()">
-<button id="adm" onclick="openAdmin()" hidden>⚙ الإدارة</button><button onclick="logout()">خروج</button></div></header>
+<button id="pullb" onclick="pullNow()" hidden title="سحب أحدث نسخة من الدرايف الآن">⟳ سحب من الدرايف</button><button id="adm" onclick="openAdmin()" hidden>⚙ الإدارة</button><button onclick="logout()">خروج</button></div></header>
 <div id="pw"><video id="v" playsinline webkit-playsinline preload="auto"></video><div id="gl"></div><div id="dim"></div><div id="spin" hidden></div><div id="ind" hidden></div>
 <button id="big" hidden aria-label="تشغيل"></button>
 <div id="ctl"><input id="sk" type="range" min="0" max="1000" value="0" step="1" aria-label="التقدم">
-<div class="cr"><button id="bp" aria-label="تشغيل / إيقاف"></button><button id="bm" aria-label="كتم"></button><input id="vl" type="range" min="0" max="100" value="100" aria-label="الصوت">
+<div class="cr"><button id="bpv" hidden aria-label="الحلقة السابقة"></button><button id="bp" aria-label="تشغيل / إيقاف"></button><button id="bnx" hidden aria-label="الحلقة التالية"></button><button id="bm" aria-label="كتم"></button><input id="vl" type="range" min="0" max="100" value="100" aria-label="الصوت">
 <span id="tm">0:00</span><span id="lv" hidden title="اضغط للقفز لأحدث لحظة في البث">مباشر</span><span class="sp"></span>
 <button id="bch" aria-label="القنوات" title="قائمة القنوات السريعة">☰</button>
 <button id="barat" aria-label="أبعاد الشاشة" title="تغيير أبعاد العرض">⊞</button>
@@ -160,7 +163,7 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 <div id="bar"><div><span id="cn">اختر قناة</span><span id="stbadge"></span></div><span><button style="padding:2px 8px" onclick="step(-1)" title="القناة السابقة">›</button> <button style="padding:2px 8px" onclick="step(1)" title="القناة التالية">‹</button> <button style="padding:2px 8px" onclick="fsT()" title="ملء الشاشة">⛶</button></span></div>
 <div id="ov" hidden><div id="ovt"></div><div class="r" id="ovb"></div></div></div>
 <div class="row"><button onclick="step(-1)">› السابقة</button><button onclick="step(1)">التالية ‹</button>
-<button onclick="reload()">↻ تحديث البث</button></div>
+<button onclick="reload()">↻ تحديث البث</button><button id="epb" onclick="epList()" hidden>📋 الحلقات</button></div>
 <div class="chips" id="tabs" hidden></div><div class="chips" id="cats"></div><div class="card" id="list" style="margin-top:8px"></div>
 <div class="mu" id="sync" style="margin-top:8px"></div></div></div>
 
@@ -218,6 +221,7 @@ function fetchWithTimeout(url,opts={},ms=5500){
 }
 
 /* ===== المزامنة مع Google Drive ===== */
+let lastRaw='';
 async function pull(quiet){
   const targetUrl=DRIVE+(DRIVE.includes('?')?'&':'?')+'_t='+Date.now();
   const px=getProxy();
@@ -243,14 +247,18 @@ async function pull(quiet){
     const rawText=await fetchCloud();
     const j=JSON.parse(rawText);
     if(Array.isArray(j.channels)){
-      const lt=Date.parse(L.getItem('mq_ts')||'')||0,ct=Date.parse(j.updatedAt)||0;
-      if(S.admin&&lt>ct){push(true);return true}
-      if(!(j.updatedAt&&j.updatedAt===S.d.updatedAt&&j.channels.length===S.d.channels.length)){
-        S.d={channels:j.channels,accessCodes:Array.isArray(j.accessCodes)?j.accessCodes:[],adminHash:j.adminHash||'',updatedAt:j.updatedAt||'',proxyUrl:j.proxyUrl||S.d.proxyUrl||DEF_PROXY};
+      /* حساب الإدارة: الدرايف هو المرجع. لا نرفع المحلي إلا إذا كانت هناك تعديلات لم تُرفع بعد */
+      if(S.admin&&L.getItem('mq_dirty')==='1'){push(true);return true}
+      if(S.admin&&Date.now()-(+L.getItem('mq_pushAt')||0)<15000){$('lst').textContent='متصل بالسحابة ✓';return true}
+      if(rawText!==lastRaw){
+        lastRaw=rawText;S._chg=true;
+        S.d={channels:j.channels,accessCodes:Array.isArray(j.accessCodes)?j.accessCodes:[],adminHash:j.adminHash||'',updatedAt:j.updatedAt||'',proxyUrl:j.proxyUrl||S.d.proxyUrl||DEF_PROXY,auto:j.auto||null};
         save();inv();
       }
     }
-    $('lst').textContent='متصل بالسحابة ✓';return true;
+    $('lst').textContent='متصل بالسحابة ✓';
+    if(S.admin&&$('sync')&&!$('app').hidden)$('sync').textContent='✓ آخر سحب من الدرايف: '+new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    return true;
   }catch(e){
     S.d=jget('mq_data',S.d);inv();
     const hasLocal=S.d.channels.length>0||S.d.accessCodes.length>0||!!S.d.adminHash;
@@ -260,9 +268,11 @@ async function pull(quiet){
   }
 }
 async function push(silent){
-  inv();S.d.updatedAt=new Date().toISOString();L.setItem('mq_ts',S.d.updatedAt);save();
+  inv();S.d.updatedAt=new Date().toISOString();L.setItem('mq_ts',S.d.updatedAt);save();L.setItem('mq_dirty','1');
   try{
-    await fetch(DRIVE,{method:'POST',mode:'no-cors',credentials:'omit',headers:{'Content-Type':'text/plain'},body:JSON.stringify(S.d)});
+    const body=JSON.stringify(S.d);
+    await fetch(DRIVE,{method:'POST',mode:'no-cors',credentials:'omit',headers:{'Content-Type':'text/plain'},body});
+    L.removeItem('mq_dirty');L.setItem('mq_pushAt',String(Date.now()));lastRaw=body;
     if(!silent)toast('تم الحفظ في السحابة والذاكرة المحلية ✓');
   }catch(e){
     if(!silent)toast('تم الحفظ محلياً (تعذر الوصول للسحابة حالياً)');
@@ -287,7 +297,7 @@ function tvKey(k){
 }
 
 /* ===== الدخول ===== */
-function showErr(m){const e=$('lerr');e.textContent=m;e.hidden=false;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
+function showErr(m){const am=$('aerr');if(am&&!$('md').hidden){am.textContent=m;am.hidden=false;am.classList.remove('shake');void am.offsetWidth;am.classList.add('shake');const b=$('abtn');if(b)b.disabled=false;return}const e=$('lerr');e.textContent=m;e.hidden=false;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
 async function doLogin(pw){
   const adm=typeof pw==='string',c=(adm?pw:$('code').value).trim();if(!c)return;
   const b=$('lbtn');b.disabled=true;b.textContent='جارٍ التحقق...';$('lerr').hidden=true;
@@ -304,19 +314,40 @@ async function tryLogin(c,viaAdmin){
   S.user=u;L.setItem('mq_sess',JSON.stringify({c:u.code}));enter();refresh();
 }
 async function adminLogin(){
-  if(!S.d.adminHash&&!S.d.accessCodes.some(x=>x.role==='admin'))await pull(true);
-  if(!S.d.adminHash&&!S.d.accessCodes.some(x=>x.role==='admin')){
-    const p=prompt('أول مرة: عيّن كلمة مرور الإدارة (4 أحرف على الأقل)');if(!p||p.length<4)return;
-    S.d.adminHash=await sha(p);S.admin=true;S.user={owner:'المدير'};L.setItem('mq_sess',JSON.stringify({a:S.d.adminHash}));await push();return enter()}
-  const p=prompt('كلمة مرور الإدارة');if(p)doLogin(p)
+  const has=()=>!!S.d.adminHash||S.d.accessCodes.some(x=>x.role==='admin');
+  if(!has())await pull(true);
+  const first=!has();
+  mod(`<div class="lg"><svg class="mk big"><use href="#mq-mark"/></svg><div class="wm">لوحة الإدارة</div></div><div class="orn"></div>
+  <div class="mu" style="text-align:center;margin-bottom:6px">${first?'أول مرة: عيّن كلمة مرور الإدارة (4 أحرف على الأقل)':'أدخل كلمة مرور الإدارة للمتابعة'}</div>
+  <input id="apw" type="password" dir="ltr" autocomplete="off" placeholder="${first?'كلمة مرور جديدة':'كلمة المرور'}" style="text-align:center;font-size:17px;letter-spacing:1px">
+  <label class="k" style="justify-content:center"><input type="checkbox" id="ashow"> إظهار كلمة المرور</label>
+  <div class="err" id="aerr" hidden></div>
+  <div class="row"><button class="p" id="abtn" style="flex:1;padding:12px">${first?'حفظ ودخول':'دخول'}</button><button onclick="closeM()" style="flex:1;padding:12px">إلغاء</button></div>`);
+  const inp=$('apw'),btn=$('abtn');
+  $('ashow').onchange=e=>{inp.type=e.target.checked?'text':'password'};
+  inp.addEventListener('input',()=>{$('aerr').hidden=true});
+  const go=async()=>{
+    const p=inp.value.trim();if(!p)return;
+    if(first){
+      if(p.length<4)return showErr('4 أحرف على الأقل');
+      btn.disabled=true;S.d.adminHash=await sha(p);S.admin=true;S.user={owner:'المدير'};
+      L.setItem('mq_sess',JSON.stringify({a:S.d.adminHash}));await push();closeM();enter();return;
+    }
+    btn.disabled=true;btn.textContent='جارٍ التحقق...';
+    try{await doLogin(p)}finally{btn.disabled=false;btn.textContent='دخول'}
+  };
+  btn.onclick=go;
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  setTimeout(()=>inp.focus(),60);
 }
 function enter(){
-  $('login').hidden=true;$('app').hidden=false;$('adm').hidden=!S.admin;inv();IND={k:srcKey(S.user),t:{},list:[]};renderUser();
+  closeM();$('login').hidden=true;$('app').hidden=false;$('adm').hidden=!S.admin;$('pullb').hidden=!S.admin;inv();IND={k:srcKey(S.user),t:{},list:[]};renderUser();
   const last=L.getItem('mq_last'),p=pkgs(),lc=chs().find(x=>x.id===last),pt=L.getItem('mq_typ');
   S.typ=lc&&p.includes(ty(lc))?ty(lc):(p.includes(pt)?pt:p[0]);
   renderTabs();renderCats();renderList();
   if(isInd())indStart();else{const list=vis(),c=list.find(x=>x.id===last)||list[0];if(c)play(c,false)}
   $('sync').textContent=isInd()||S.d.channels.length?'':'لا توجد قنوات بعد. افتح الإدارة لإضافتها.';
+  if(S.admin)setTimeout(()=>autoSync(),3000);
 }
 function logout(){L.removeItem('mq_sess');location.reload()}
 function renderUser(){
@@ -335,16 +366,16 @@ function sessUser(s){
 }
 async function restore(){
   const m=jget('mq_data',null);
-  if(m&&Array.isArray(m.channels))S.d={channels:m.channels,accessCodes:Array.isArray(m.accessCodes)?m.accessCodes:[],adminHash:m.adminHash||'',updatedAt:m.updatedAt||'',proxyUrl:m.proxyUrl||DEF_PROXY};
+  if(m&&Array.isArray(m.channels))S.d={channels:m.channels,accessCodes:Array.isArray(m.accessCodes)?m.accessCodes:[],adminHash:m.adminHash||'',updatedAt:m.updatedAt||'',proxyUrl:m.proxyUrl||DEF_PROXY,auto:m.auto||null};
   const s=jget('mq_sess',null);
   if(sessUser(s)){enter();refresh();return}
   await pull(true);if(sessUser(s))enter();
 }
 async function refresh(){
-  const prev=S.d.updatedAt,ok=await pull(true);if(!ok)return;
+  const prev=S.d.updatedAt;S._chg=false;const ok=await pull(true);if(!ok)return;
   if(!S.admin&&S.user&&S.user.code){const u=S.d.accessCodes.find(x=>x.code===S.user.code);
     if(!u||expired(u)){toast('انتهى الاشتراك أو أُلغي');setTimeout(logout,1500);return}S.user=u;renderUser();if(srcKey(u)!==IND.k){toast('تم تحديث إعدادات حسابك');setTimeout(()=>location.reload(),1200);return}}
-  if(S.d.updatedAt!==prev){inv();const p=pkgs();if(S.typ!=='fav'&&!p.includes(S.typ))S.typ=p[0];renderTabs();renderCats();renderList()}
+  if(S.d.updatedAt!==prev||S._chg){inv();const p=pkgs();if(S.typ!=='fav'&&!p.includes(S.typ))S.typ=p[0];renderTabs();renderCats();renderList()}
 }
 
 /* ===== القنوات والترتيب ===== */
@@ -389,6 +420,7 @@ function fav(id){S.favs.has(id)?S.favs.delete(id):S.favs.add(id);L.setItem('mq_f
 function playId(id){const c=chs().find(x=>x.id===id);if(c)play(c,true)}
 const xsOf=c=>{const m=/^(.+)\/series\/([^/]+)\/([^/]+)\/#xs=(\d+)$/.exec(c.url||'');return m?{h:m[1],u:m[2],p:m[3],id:m[4]}:null};
 function step(d,auto){
+  if(S.cur&&S.cur.epl)return epStep(d);
   const l=vis();if(!l.length)return;let i=l.findIndex(c=>S.cur&&c.id===S.cur.id),n=(i+d+l.length)%l.length;
   for(let k=0;k<l.length&&l[n].ok===false;k++)n=(n+d+l.length)%l.length;
   play(l[n],!auto);
@@ -458,7 +490,8 @@ function buildStreams(raw){
 
 function play(ch,viaUser){
   const xs=xsOf(ch);if(xs){if(viaUser)openSeries(ch,xs);return}
-  S.cur=ch;S.played=false;L.setItem('mq_last',ch.id);
+  S.cur=ch;S.played=false;if(!ch.epl)L.setItem('mq_last',ch.id);
+  $('epb').hidden=!ch.epl;$('bnx').hidden=$('bpv').hidden=!ch.epl;
   const n=vis().findIndex(c=>c.id===ch.id)+1;$('cn').textContent=(n?n+' · ':'')+ch.name;$('stbadge').textContent='';mark();
   load(ch);
 }
@@ -607,7 +640,7 @@ function fail(ch){
 function fsT(){PL.fs()}
 let sy=0,sx=0,sok=false,nb='',nt;
 $('pw').addEventListener('touchstart',e=>{const t=e.touches[0],r=$('pw').getBoundingClientRect();sx=t.clientX;sy=t.clientY;sok=$('pw').classList.contains('fs')&&Math.abs((t.clientX-r.left)/r.width-.5)<.17&&t.clientY-r.top>56&&t.clientY-r.top<r.height*.78},{passive:true});
-$('pw').addEventListener('touchend',e=>{if(!sok)return;sok=false;const t=e.changedTouches[0],dy=t.clientY-sy,dx=t.clientX-sx;if(Math.abs(dy)>70&&Math.abs(dy)>Math.abs(dx)*1.5)step(dy<0?1:-1)},{passive:true});
+$('pw').addEventListener('touchend',e=>{if(!sok)return;sok=false;const t=e.changedTouches[0],dy=t.clientY-sy,dx=t.clientX-sx;if(Math.abs(dy)>70&&Math.abs(dy)>Math.abs(dx)*1.5&&!(S.cur&&S.cur.epl))step(dy<0?1:-1)},{passive:true});
 document.addEventListener('keydown',e=>{
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||$('app').hidden)return;
   if(e.key==='PageUp'||e.key==='ChannelUp'){e.preventDefault();step(-1)}
@@ -621,7 +654,7 @@ document.addEventListener('keydown',e=>{
 
 /* ===== الإدارة والإعدادات ===== */
 function mod(h){$('mc').innerHTML=h;$('md').hidden=false}
-function closeM(){$('md').hidden=true}
+function closeM(){const w=!$('md').hidden;$('md').hidden=true;if(w&&S.admin&&!$('app').hidden)setTimeout(()=>{if($('md').hidden&&!hr)refresh()},600)}
 const SCRIPT=`function doGet(e){var p=e&&e.parameter&&e.parameter.proxy;
 if(p&&p.indexOf("player_api.php")>-1)return ContentService.createTextOutput(UrlFetchApp.fetch(p,{muteHttpExceptions:true}).getContentText()).setMimeType(ContentService.MimeType.JSON);
 var f=DriveApp.getFilesByName("maqam_db.json");
@@ -644,7 +677,7 @@ function openAdmin(){
    <div id="alst" style="max-height:200px;overflow:auto"></div></details>
   <details><summary>استيراد من سيرفر (Xtream — مع حفظ تلقائي)</summary>
    <input id="xh" placeholder="الهوست مثل http://example.com:8080" dir="ltr"><input id="xu" placeholder="اسم المستخدم" dir="ltr" autocomplete="off"><input id="xp" placeholder="كلمة المرور" dir="ltr" autocomplete="off">
-   <button class="p" onclick="xtFetch()">جلب الأقسام</button><div class="mu" id="xs" style="margin-top:6px"></div><div id="xtc"></div></details>
+   <button class="p" onclick="xtFetch()">جلب الأقسام</button><div class="mu" id="xs" style="margin-top:6px"></div><div id="xtc"></div><div id="xauto">${autoHTML()}</div></details>
   <details><summary>المشتركون (${S.d.accessCodes.filter(x=>x.role!=='admin').length})</summary>
    <input id="so" placeholder="اسم المشترك"><select id="sd"><option value="">بدون انتهاء</option><option value="30">30 يوماً</option><option value="90">90 يوماً</option><option value="365">سنة</option></select>
    <div class="mu">الباقات:</div><div class="row" style="margin:2px 0">${pkBoxes('apk',['live','movie','series'])}</div>
@@ -815,43 +848,137 @@ async function xtFetch(){
       +'<button class="p" style="margin-top:8px" onclick="xtImport()">استيراد وحفظ تلقائي</button>';
   }catch(e){st.textContent=e.message||'تعذر الجلب'}
 }
-async function xtImport(){
-  if(!XT)return;const x=XT.x,st=$('xs');
-  const sel=[...document.querySelectorAll('.xc:checked')].map(i=>({t:i.dataset.t,id:i.value}));
-  if(!sel.length)return toast('اختر قسماً واحداً على الأقل');
-  const act={live:'get_live_streams',movie:'get_vod_streams',series:'get_series'},nm={};
-  TYPES.forEach(t=>XT.cats[t[0]].forEach(c=>nm[t[0]+c.category_id]=c.category_name));
+const XACT={live:'get_live_streams',movie:'get_vod_streams',series:'get_series'};
+async function xtCollect(x,sel,onP){
   const res=new Array(sel.length);let done=0,fail=0;const q=sel.map((v,i)=>[v,i]);
-  const job=async([{t,id},i])=>{
+  const job=async([{t,id,n},i])=>{
     try{
-      const l=await xget(x,act[t],'&category_id='+encodeURIComponent(id));if(!Array.isArray(l))throw 0;
+      const l=await xget(x,XACT[t],'&category_id='+encodeURIComponent(id));if(!Array.isArray(l))throw 0;
       res[i]=l.map(r=>{
         const name=String(r.name||'').trim();let url;
         if(t==='live')url=`${x.h}/live/${x.u}/${x.p}/${r.stream_id}.m3u8`;
         else if(t==='movie')url=`${x.h}/movie/${x.u}/${x.p}/${r.stream_id}.${r.container_extension||'mp4'}`;
         else url=`${x.h}/series/${x.u}/${x.p}/#xs=${r.series_id}`;
-        return name?{name,url,category:nm[t+id]||'عام',logo:r.stream_icon||r.cover||'',type:t}:null}).filter(Boolean);
+        return name?{name,url,category:n||'عام',logo:r.stream_icon||r.cover||'',type:t}:null}).filter(Boolean);
     }catch(e){fail++;res[i]=[]}
-    st.textContent=`جارٍ الاستيراد ${++done}/${sel.length}`;
+    if(onP)onP(++done);
   };
   await Promise.all([1,2,3].map(async()=>{while(q.length)await job(q.shift())}));
-  const have=new Set(S.d.channels.map(c=>c.url));let add=0;
-  for(const r of res)for(const c of r){if(have.has(c.url))continue;have.add(c.url);S.d.channels.push({id:'c'+uid(),...c});add++}
-  save();await push(true);renderCats();renderList();openAdmin();toast('تم استيراد وحفظ '+add+' عنصر تلقائياً ✓'+(fail?' • فشل '+fail+' قسم':''));
+  const seen=new Set(),list=[];
+  for(const r of res)for(const c of r){if(seen.has(c.url))continue;seen.add(c.url);list.push(c)}
+  return{list,fail};
+}
+/* دمج القائمة الجديدة: تحديث الموجود، إضافة الجديد، حذف ما اختفى من السيرفر (القنوات اليدوية لا تُمس) */
+function xtMerge(list,fail){
+  const old=S.d.channels,byUrl=new Map(old.map(c=>[c.url,c])),nu=new Set(list.map(c=>c.url));
+  const keep=old.filter(c=>!nu.has(c.url)&&(!c.xt||fail>0));
+  let add=0;
+  const upd=list.map(c=>{const o=byUrl.get(c.url);if(o)return{...o,name:c.name,category:c.category,logo:c.logo||o.logo,type:c.type,xt:1};add++;return{id:'c'+uid(),...c,xt:1}});
+  const gone=old.filter(c=>c.xt&&!nu.has(c.url)).length-(fail>0?old.filter(c=>c.xt&&!nu.has(c.url)).length:0);
+  S.d.channels=[...keep,...upd];
+  return{add,gone};
+}
+async function xtImport(){
+  if(!XT)return;const x=XT.x,st=$('xs');
+  const nm={};TYPES.forEach(t=>XT.cats[t[0]].forEach(c=>nm[t[0]+c.category_id]=c.category_name));
+  const sel=[...document.querySelectorAll('.xc:checked')].map(i=>({t:i.dataset.t,id:i.value,n:nm[i.dataset.t+i.value]||'عام'}));
+  if(!sel.length)return toast('اختر قسماً واحداً على الأقل');
+  const {list,fail}=await xtCollect(x,sel,d=>st.textContent=`جارٍ الاستيراد ${d}/${sel.length}`);
+  if(!list.length)return toast('لم يتم جلب أي عنصر، تحقق من السيرفر');
+  const r=xtMerge(list,fail);
+  S.d.auto={x,sel,min:(S.d.auto&&S.d.auto.min)||360,last:new Date().toISOString()};
+  save();await push(true);renderCats();renderList();openAdmin();
+  toast('تم الاستيراد والحفظ في الدرايف ✓ جديد '+r.add+(fail?' • فشل '+fail+' قسم':'')+' • التحديث التلقائي مفعّل');
+}
+/* ===== التحديث التلقائي من السيرفر والحفظ المباشر في الدرايف ===== */
+let AUTOB=false;
+async function autoSync(force){
+  const a=S.d.auto;if(!S.admin||!a||!a.x||!Array.isArray(a.sel)||!a.sel.length||AUTOB)return;
+  if(!force&&Date.now()-(Date.parse(a.last)||0)<(a.min||360)*60000)return;
+  AUTOB=true;
+  try{
+    const {list,fail}=await xtCollect(a.x,a.sel);
+    if(!list.length){if(force)toast('تعذر الجلب من السيرفر');return}
+    const r=xtMerge(list,fail);
+    a.last=new Date().toISOString();
+    save();await push(true);inv();renderTabs();renderCats();renderList();
+    const el=$('xauto');if(el)el.innerHTML=autoHTML();
+    if(force||r.add)toast('تم تحديث القنوات من السيرفر وحفظها في الدرايف ✓ (جديد '+r.add+')');
+  }catch(e){if(force)toast('فشل التحديث التلقائي')}
+  finally{AUTOB=false}
+}
+function autoHTML(){
+  const a=S.d.auto;if(!a)return '<div class="mu" style="margin-top:8px">بعد أول استيراد يُفعَّل التحديث التلقائي.</div>';
+  const m=a.min||360;
+  return `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b>التحديث التلقائي</b> <span class="mu">(${a.sel.length} قسم • آخر تحديث: ${esc((a.last||'').replace('T',' ').slice(0,16))})</span>
+  <div class="row"><select id="amin" style="flex:1" onchange="autoSet(+this.value)">${[[60,'كل ساعة'],[360,'كل 6 ساعات'],[1440,'كل يوم']].map(o=>`<option value="${o[0]}" ${o[0]===m?'selected':''}>${o[1]}</option>`).join('')}</select>
+  <button class="p" onclick="autoSync(true)">تحديث الآن</button><button class="d" onclick="autoOff()">إيقاف</button></div>
+  <div class="mu">يعمل أثناء فتح التطبيق بحساب الإدارة، ويحفظ في الدرايف مباشرة.</div></div>`;
+}
+function autoSet(m){if(S.d.auto){S.d.auto.min=m;push(true);toast('تم الحفظ ✓')}}
+function autoOff(){S.d.auto=null;push(true);const el=$('xauto');if(el)el.innerHTML=autoHTML();toast('تم إيقاف التحديث التلقائي')}
+let EPC=null;
+const isW=id=>{const p=jget('mq_prog',{})['e'+id];return !!(p&&p.d&&p.t/p.d>.9)};
+function renderEps(){
+  const E=EPC,cur=S.cur&&S.cur.epl===E?S.cur.id.slice(1):'',sl=jget('mq_sl',{}),last=sl[E.key];
+  let li=E.list.findIndex(x=>x.id===last),go=null;
+  if(li>=0){go=isW(last)&&li+1<E.list.length?li+1:li}
+  const hot=cur||(go!=null?E.list[go].id:'');
+  const hs=E.list.find(x=>x.id===hot);
+  $('sei').innerHTML=go!=null?`<button class="p" style="width:100%;margin:6px 0" onclick="playEp('${esc(E.list[go].id)}')">▶ ${go===li?'تابع':'التالية'}: م${esc(E.list[go].s)} ح${esc(E.list[go].n)}</button>`:'';
+  $('sel').innerHTML=E.seasons.map(k=>{
+    const arr=E.list.filter(x=>String(x.s)===String(k));
+    return `<details ${E.seasons.length===1||(hs&&String(hs.s)===String(k))?'open':''}><summary>الموسم ${esc(k)} (${arr.length})</summary><div class="row">${arr.map(x=>`<button class="eb ${isW(x.id)?'w':''} ${x.id===cur?'on':''}" title="${esc(x.title)}" onclick="playEp('${esc(x.id)}')">${esc(x.n)}</button>`).join('')}</div></details>`}).join('')||'<div class="mu">لا حلقات</div>';
 }
 async function openSeries(c,m){
-  mod(`<div class="row" style="justify-content:space-between;margin:0"><h3 style="margin:0">${esc(c.name)}</h3><button onclick="closeM()">✕</button></div><div class="mu" id="sei">جارٍ تحميل الحلقات...</div><div id="sel"></div>`);
+  mod(`<div class="row" style="justify-content:space-between;margin:0"><h3 style="margin:0">${esc(c.name)}</h3><button onclick="closeM()">✕</button></div><div id="sei"><div class="mu">جارٍ تحميل الحلقات...</div></div><div id="sel"></div>`);
+  const key=m.h+'|'+m.id;
   try{
-    const j=await xget(m,'get_series_info','&series_id='+m.id);let eps=j&&j.episodes;if(!eps)throw 0;
-    if(Array.isArray(eps))eps=eps.reduce((o,e)=>((o[e.season||1]=o[e.season||1]||[]).push(e),o),{});
-    const ks=Object.keys(eps).sort((a,b)=>a-b);SE={};
-    $('sei').textContent='';
-    $('sel').innerHTML=ks.map(k=>`<details ${ks.length===1?'open':''}><summary>الموسم ${esc(k)} (${eps[k].length})</summary><div class="row">${eps[k].map(e=>{
-      SE[e.id]={name:`${c.name} — م${k} ح${e.episode_num||''}`,url:`${m.h}/series/${m.u}/${m.p}/${e.id}.${e.container_extension||'mp4'}`};
-      return `<button title="${esc(e.title||'')}" onclick="playEp('${esc(e.id)}')">${esc(e.episode_num||'•')}</button>`}).join('')}</div></details>`).join('')||'<div class="mu">لا حلقات</div>';
+    if(!EPC||EPC.key!==key){
+      const j=await xget(m,'get_series_info','&series_id='+m.id);let eps=j&&j.episodes;if(!eps)throw 0;
+      if(Array.isArray(eps))eps=eps.reduce((o,e)=>((o[e.season||1]=o[e.season||1]||[]).push(e),o),{});
+      const ks=Object.keys(eps).sort((a,b)=>a-b),list=[];
+      ks.forEach(k=>eps[k].forEach((e,i)=>list.push({id:String(e.id),s:k,n:e.episode_num||(i+1),title:String(e.title||''),url:`${m.h}/series/${m.u}/${m.p}/${e.id}.${e.container_extension||'mp4'}`})));
+      if(!list.length)throw 0;
+      EPC={key,name:c.name,ch:c,m,seasons:ks,list};
+    }
+    renderEps();
   }catch(e){const t=$('sei');if(t)t.textContent=(e&&e.message)||'تعذر تحميل الحلقات'}
 }
-function playEp(id){const e=SE[id];if(!e)return;closeM();play({id:'e'+id,name:e.name,url:e.url,type:'series'},true)}
+function epList(){if(EPC)openSeries(EPC.ch,EPC.m)}
+function playEpIdx(i){
+  const E=EPC;if(!E||i<0||i>=E.list.length)return;const e=E.list[i];
+  const sl=jget('mq_sl',{});sl[E.key]=e.id;try{L.setItem('mq_sl',JSON.stringify(sl))}catch(x){}
+  play({id:'e'+e.id,name:`${E.name} — م${e.s} ح${e.n}`+(e.title?' · '+e.title:''),url:e.url,type:'series',epl:E,epi:i},true);
+}
+function playEp(id){if(!EPC)return;const i=EPC.list.findIndex(x=>x.id===String(id));if(i<0)return;closeM();playEpIdx(i)}
+function epStep(d){
+  const c=S.cur;if(!c||!c.epl)return;const i=c.epi+d;
+  if(i<0)return toast('هذه أول حلقة');
+  if(i>=c.epl.list.length)return toast('هذه آخر حلقة');
+  playEpIdx(i);
+}
+/* حفظ التقدم + الاستكمال + التشغيل التلقائي للحلقة التالية (بدون الخروج من الشاشة الكاملة) */
+(function(){
+  const v=$('v');let pt=0;
+  const wr=P=>{const ks=Object.keys(P);if(ks.length>400)ks.sort((a,b)=>P[a].u-P[b].u).slice(0,ks.length-400).forEach(k=>delete P[k]);try{L.setItem('mq_prog',JSON.stringify(P))}catch(e){}};
+  v.addEventListener('timeupdate',()=>{
+    const c=S.cur;if(!c||!c.epl||!isFinite(v.duration)||v.duration<=0)return;
+    const n=Date.now();if(n-pt<5000)return;pt=n;
+    const P=jget('mq_prog',{});P[c.id]={t:Math.floor(v.currentTime),d:Math.floor(v.duration),u:n};wr(P);
+  });
+  v.addEventListener('loadedmetadata',()=>{
+    const c=S.cur;if(!c||!c.epl||c._r||!isFinite(v.duration))return;c._r=1;
+    const p=jget('mq_prog',{})[c.id];
+    if(p&&p.t>10&&p.d&&p.t/p.d<.9){v.currentTime=Math.min(p.t,v.duration-3);toast('استكمال المشاهدة من حيث توقفت ✓')}
+  });
+  v.addEventListener('ended',()=>{
+    const c=S.cur;if(!c||!c.epl)return;
+    const P=jget('mq_prog',{}),d=Math.floor(v.duration)||1;P[c.id]={t:d,d,u:Date.now()};wr(P);
+    if(c.epi+1<c.epl.list.length){toast('الحلقة التالية بعد لحظات...');setTimeout(()=>{if(S.cur===c)epStep(1)},1500)}
+    else toast('انتهت جميع الحلقات ✓');
+  });
+})();
 
 /* ===== مصدر مستقل لكل مشترك ===== */
 let IND={k:'',t:{},list:[]};
@@ -911,6 +1038,13 @@ async function indStart(force){
   if(!S.cur){const l=vis(),last=L.getItem('mq_last'),c=l.find(x=>x.id===last)||l[0];if(c)play(c,false)}
 }
 
+async function pullNow(){
+  if(L.getItem('mq_dirty')==='1'){toast('جارٍ رفع تعديلاتك أولاً...');await push(true)}
+  L.removeItem('mq_pushAt');lastRaw='';S._chg=false;toast('جارٍ السحب من الدرايف...');
+  const ok=await pull(true);
+  if(ok){inv();const p=pkgs();if(S.typ!=='fav'&&!p.includes(S.typ))S.typ=p[0];renderTabs();renderCats();renderList();toast('تم السحب من الدرايف ✓ ('+S.d.channels.length+' قناة)')}
+  else toast('تعذر الاتصال بالدرايف');
+}
 async function saveDrive(){
   const u=$('du').value.trim();if(!/^https:\/\/script\.google\.com\//.test(u))return toast('الرابط غير صحيح');
   DRIVE=u;L.setItem('mq_drive',u);toast(await pull()?'تم الاتصال والجلب ✓':'تم الحفظ لكن الاتصال فشل')}
@@ -935,7 +1069,7 @@ async function healthRun(){
 /* ===== المشغل الاحترافي: واجهة مخصصة + إيماءات + قائمة سريعة + أبعاد ===== */
 const PL=(()=>{
 const pw=$('pw'),v=$('v'),gl=$('gl'),ctl=$('ctl'),mnu=$('mnu'),ind=$('ind');
-const I={play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',vol:'M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z',mute:'M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.4-2.4-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4z',fs:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',fx:'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z',pip:'M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14z'};
+const I={nx:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',pv:'M6 6h2v12H6zM9.5 12l8.5 6V6z',play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',vol:'M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z',mute:'M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.4-2.4-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4z',fs:'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',fx:'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z',pip:'M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H3V5h18v14z'};
 const ic=k=>'<svg viewBox="0 0 24 24"><path d="'+I[k]+'"/></svg>';
 const sv=(k,d)=>{try{const x=parseFloat(L.getItem(k));return isFinite(x)?x:d}catch(e){return d}};
 const ss=(k,x)=>{try{L.setItem(k,x)}catch(e){}};
@@ -1009,6 +1143,8 @@ function levels(){
 function reset(){lvls=[];lvl=-1;$('bq').hidden=true;closeMenu()}
 
 $('bp').onclick=$('big').onclick=e=>{e.stopPropagation();toggle()};
+$('bnx').innerHTML=ic('nx');$('bpv').innerHTML=ic('pv');
+$('bnx').onclick=e=>{e.stopPropagation();step(1)};$('bpv').onclick=e=>{e.stopPropagation();step(-1)};
 $('bm').onclick=e=>{e.stopPropagation();v.muted=!v.muted;if(!v.muted&&v.volume===0)v.volume=.5;vsl();sync()};
 $('vl').oninput=e=>setVol(e.target.value/100);
 $('bf').onclick=e=>{e.stopPropagation();fs()};
@@ -1016,6 +1152,8 @@ $('barat').onclick=e=>{e.stopPropagation();cycleFit()};
 $('lv').onclick=e=>{e.stopPropagation();if(isLive()&&v.buffered.length){v.currentTime=v.buffered.end(v.buffered.length-1)-0.8;show('⚡ تم الانتقال للبث المباشر')}};
 $('bch').onclick=e=>{
   e.stopPropagation();if(!mnu.hidden)return closeMenu();
+  const c0=S.cur;
+  if(c0&&c0.epl){menu(c0.epl.list.map((x,i)=>[(isW(x.id)?'✓ ':'')+'م'+x.s+' ح'+x.n+(x.title?' · '+x.title:''),i]),c0.epi,i=>playEpIdx(i));const o=mnu.querySelector('.on');if(o)o.scrollIntoView({block:'center'});return}
   const l=vis().slice(0,40);if(!l.length)return;
   menu(l.map((c,i)=>[`${i+1} · ${c.name}`,c.id]),S.cur?S.cur.id:'',id=>playId(id));
 };
@@ -1101,5 +1239,9 @@ $('code').addEventListener('input',()=>{$('lerr').hidden=true});
   }catch(e){}
   restore();
 })();
-setInterval(()=>{if(!$('app').hidden&&$('md').hidden&&!hr&&!document.hidden)refresh()},60000);
+let _tk=0;
+setInterval(()=>{if($('app').hidden||!$('md').hidden||hr||document.hidden)return;if(S.admin||(++_tk%2===0))refresh()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.admin&&!$('app').hidden&&$('md').hidden)refresh()});
+window.addEventListener('online',()=>{if(S.admin&&!$('app').hidden)refresh()});
+setInterval(()=>{if(S.admin&&!document.hidden)autoSync()},600000);
 </script></body></html>
