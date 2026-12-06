@@ -201,6 +201,7 @@ function copyTxt(t){
 }
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const today=()=>new Date().toISOString().slice(0,10);
+const addMonths=(base,n)=>{const d=new Date((base||today())+'T00:00:00Z'),day=d.getUTCDate();d.setUTCMonth(d.getUTCMonth()+n);if(d.getUTCDate()!==day)d.setUTCDate(0);return d.toISOString().slice(0,10)};
 const expired=u=>!!u.expiresAt&&u.expiresAt<today();
 
 /* ===== إدارة البروكسي الذكي للويب والشاشات ===== */
@@ -386,7 +387,7 @@ function pkgs(){const all=TYPES.map(t=>t[0]);if(S.admin||!S.user||!Array.isArray
 function vis(){
   if(vm)return vm;
   const p=pkgs(),A=chs();let l=S.typ==='fav'?A.filter(c=>S.favs.has(c.id)&&p.includes(ty(c))):(p.includes(S.typ)?A.filter(c=>ty(c)===S.typ):[]);
-  if(S.user&&!S.user.src&&S.user.accessType==='custom'){const al=new Set(S.user.allowedChannels||[]);l=l.filter(c=>al.has(c.id))}
+  if(S.user&&!S.user.src&&S.user.accessType==='custom'){const al=new Set(S.user.allowedChannels||[]),ac=new Set(S.user.allowedCategories||[]);l=l.filter(c=>al.has(c.id)||ac.has(ty(c)+'|'+(c.category||'عام')))}
   return vm=l.map((c,i)=>[c,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);
 }
 function renderTabs(){
@@ -679,11 +680,11 @@ function openAdmin(){
    <input id="xh" placeholder="الهوست مثل http://example.com:8080" dir="ltr"><input id="xu" placeholder="اسم المستخدم" dir="ltr" autocomplete="off"><input id="xp" placeholder="كلمة المرور" dir="ltr" autocomplete="off">
    <button class="p" onclick="xtFetch()">جلب الأقسام</button><div class="mu" id="xs" style="margin-top:6px"></div><div id="xtc"></div><div id="xauto">${autoHTML()}</div></details>
   <details><summary>المشتركون (${S.d.accessCodes.filter(x=>x.role!=='admin').length})</summary>
-   <input id="so" placeholder="اسم المشترك"><select id="sd"><option value="">بدون انتهاء</option><option value="30">30 يوماً</option><option value="90">90 يوماً</option><option value="365">سنة</option></select>
+   <input id="so" placeholder="اسم المشترك"><div class="mu">نوع الاشتراك</div><select id="sd"><option value="">مفتوح (بدون انتهاء)</option><option value="1">شهر واحد</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12">سنة</option></select>
    <div class="mu">الباقات:</div><div class="row" style="margin:2px 0">${pkBoxes('apk',['live','movie','series'])}</div>
    ${srcHTML('s',null)}
    <button class="p" onclick="addSub()">إنشاء رمز</button>
-   ${S.d.accessCodes.filter(x=>x.role!=='admin').map(u=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span dir="ltr">${esc(u.code)}</span><span class="mu">${esc(u.owner)} ${u.expiresAt?'• '+u.expiresAt:''} • ${esc(pkL(u))}${u.src?' • سيرفر مستقل':''}${u.accessType==='custom'?' • مخصص':''}${expired(u)?' • منتهي':''}</span><span><button onclick="editSub('${esc(u.id)}')">تعديل</button> <button onclick="copyTxt('${esc(u.code)}')">نسخ</button> <button class="d" onclick="delSub('${esc(u.id)}')">حذف</button></span></div>`).join('')}</details>
+   ${S.d.accessCodes.filter(x=>x.role!=='admin').map(u=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span dir="ltr">${esc(u.code)}</span><span class="mu">${esc(u.owner)} ${u.expiresAt?'• ينتهي '+u.expiresAt:'• مفتوح'} • ${esc(pkL(u))}${u.src?' • سيرفر مستقل':''}${u.accessType==='custom'?' • مخصص':''}${expired(u)?' • منتهي':''}</span><span><button onclick="editSub('${esc(u.id)}')">تعديل</button> <button onclick="copyTxt('${esc(u.code)}')">نسخ</button> <button class="d" onclick="delSub('${esc(u.id)}')">حذف</button></span></div>`).join('')}</details>
   <details><summary>الإعدادات والبروكسي وحفظ التطبيق</summary>
    <div class="mu">رابط بروكسي البث (Cloudflare Worker لتشغيل قنوات HTTP على الويب)</div>
    <input id="pxu" value="${esc(getProxy())}" placeholder="https://your-worker.workers.dev" dir="ltr">
@@ -760,7 +761,7 @@ async function impM3U(){
   save();await push(true);renderCats();renderList();openAdmin();toast('تم استيراد وحفظ '+add+' قناة تلقائياً ✓');
 }
 function addSub(){
-  const o=$('so').value.trim()||'مشترك',d=+$('sd').value,e=d?new Date(Date.now()+d*864e5).toISOString().slice(0,10):'';
+  const o=$('so').value.trim()||'مشترك',d=+$('sd').value,e=d?addMonths(today(),d):'';
   const p=[...document.querySelectorAll('.apk:checked')].map(x=>x.value);if(!p.length)return toast('اختر باقة واحدة على الأقل');
   const sr=readSrc('s');if(sr===false)return toast('أكمل الهوست واسم المستخدم وكلمة المرور');
   S.d.accessCodes.push({id:'k'+uid(),code:uid().toUpperCase()+uid().slice(0,2).toUpperCase(),owner:o,accessType:'all',packages:p,...(sr?{src:sr}:{}),expiresAt:e});push();openAdmin();
@@ -784,36 +785,77 @@ function saveCh(id){
   c.name=n;c.url=u;c.category=$('ec').value.trim()||'عام';c.logo=$('el').value.trim();c.type=$('et2').value;
   push();renderCats();renderList();openAdmin();
 }
+let EDS=null;
+const edKey=c=>ty(c)+'|'+(c.category||'عام');
 function editSub(id){
   const u=S.d.accessCodes.find(x=>x.id===id);if(!u)return;
-  const al=u.allowedChannels||[],cu=u.accessType==='custom',pk=Array.isArray(u.packages)?u.packages:TYPES.map(t=>t[0]);
+  const cu=u.accessType==='custom',pk=Array.isArray(u.packages)?u.packages:TYPES.map(t=>t[0]);
+  EDS={id,cats:new Set(u.allowedCategories||[]),chans:new Set(u.allowedChannels||[])};
   mod(`<h3 style="margin:0 0 8px">تعديل المشترك</h3>
   <div class="mu">الاسم</div><input id="eo" value="${esc(u.owner)}">
-  <div class="mu">الرمز</div><input id="ek" value="${esc(u.code)}" dir="ltr">
-  <div class="mu">تاريخ الانتهاء (فارغ = بدون انتهاء)</div><input id="ee" type="date" value="${esc(u.expiresAt||'')}" dir="ltr">
-  <div class="mu">تمديد من آخر تاريخ صالح</div><select id="ex"><option value="">بدون تمديد</option><option value="30">+30 يوماً</option><option value="90">+90 يوماً</option><option value="365">+سنة</option></select>
+  <div class="mu">الرمز (كلمة المرور)</div><input id="ek" value="${esc(u.code)}" dir="ltr">
+  <div class="mu">نوع الاشتراك — الحالي: <b>${u.expiresAt?'ينتهي '+esc(u.expiresAt):'مفتوح'}</b></div>
+  <select id="ex"><option value="">بدون تغيير</option><option value="open">تحويله إلى مفتوح (بدون انتهاء)</option>${[[1,'تمديد شهر'],[3,'تمديد 3 أشهر'],[6,'تمديد 6 أشهر'],[12,'تمديد سنة']].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select>
+  <div class="mu">أو حدّد تاريخ الانتهاء يدوياً (فارغ = مفتوح)</div><input id="ee" type="date" value="${esc(u.expiresAt||'')}" dir="ltr">
+  <div class="mu">التمديد يُحسب من تاريخ الانتهاء الحالي إن كان ساري المفعول، وإلا من اليوم.</div>
   <div class="mu">الباقات</div><div class="row" style="margin:2px 0">${pkBoxes('epk',pk)}</div>
   ${srcHTML('q',u.src)}
-  <div id="ecw" ${u.src?'hidden':''}><div class="mu">قنوات محددة؟</div><select id="et" onchange="$('ech').hidden=this.value!=='custom'"><option value="all" ${cu?'':'selected'}>كل قنوات الباقات</option><option value="custom" ${cu?'selected':''}>قنوات محددة فقط</option></select>
-  <div id="ech" ${cu?'':'hidden'} style="max-height:180px;overflow:auto;margin:6px 0">${S.d.channels.slice(0,400).map(c=>`<label class="k"><input type="checkbox" class="eca" value="${esc(c.id)}" ${al.includes(c.id)?'checked':''}> ${esc(c.name)} <small class="mu">${esc(tl(c))}</small></label>`).join('')||'<div class="mu">لا قنوات</div>'}${S.d.channels.length>400?'<div class="mu">يظهر أول 400 قناة فقط</div>':''}</div></div>
-  <div class="row"><button class="p" onclick="saveSub('${esc(u.id)}')">حفظ</button><button onclick="openAdmin()">رجوع</button></div>`);
+  <div id="ecw" ${u.src?'hidden':''}><div class="mu">نطاق المحتوى داخل الباقات</div>
+   <select id="et" onchange="$('ech').hidden=this.value!=='custom'"><option value="all" ${cu?'':'selected'}>كل محتوى الباقات (كامل)</option><option value="custom" ${cu?'selected':''}>مخصص: أقسام أو قنوات محددة</option></select>
+   <div id="ech" ${cu?'':'hidden'}><input id="ecf" placeholder="بحث في الأقسام والقنوات..." oninput="edCats()">
+    <div class="mu">حدّد قسماً كاملاً، أو افتح القسم واختر قنوات منه فقط. المحدد: <b id="ecn"></b></div>
+    <div id="ecl" style="max-height:280px;overflow:auto"></div></div></div>
+  <div class="row"><button class="p" onclick="saveSub('${esc(u.id)}')">حفظ التعديل</button><button onclick="openAdmin()">رجوع</button></div>`);
+  document.querySelectorAll('.epk').forEach(i=>i.onchange=edCats);
+  edCats();
 }
-function saveSub(id){
+function edCats(){
+  const el=$('ecl');if(!el)return;
+  const pk=[...document.querySelectorAll('.epk:checked')].map(x=>x.value),q=($('ecf').value||'').trim().toLowerCase();
+  const m=new Map(),sm=new Map(),hit=[];
+  for(const c of S.d.channels){
+    if(!pk.includes(ty(c)))continue;
+    const k=edKey(c);m.set(k,(m.get(k)||0)+1);
+    if(EDS.chans.has(c.id))sm.set(k,(sm.get(k)||0)+1);
+    if(q&&hit.length<60&&c.name.toLowerCase().includes(q))hit.push(c);
+  }
+  let keys=[...m.keys()].filter(k=>!q||k.toLowerCase().includes(q));const tot=keys.length;keys=keys.slice(0,150);
+  const tn=t=>(TYPES.find(x=>x[0]===t)||TYPES[0])[1];
+  el.innerHTML=(keys.map((k,i)=>{
+    const p=k.indexOf('|'),t=k.slice(0,p),cat=k.slice(p+1),on=EDS.cats.has(k),n=sm.get(k)||0;
+    return `<div class="row" style="justify-content:space-between;margin:4px 0"><label class="k" style="margin:0"><input type="checkbox" ${on?'checked':''} data-k="${esc(k)}" onchange="edCat(this)"> ${esc(cat)} <small class="mu">${tn(t)} • ${m.get(k)}${n&&!on?' • المحدد '+n:''}</small></label><button data-k="${esc(k)}" data-i="${i}" onclick="edOpen(this)">قنوات ▾</button></div><div class="edch" id="edc${i}" hidden style="margin:0 10px 6px"></div>`}).join('')||'<div class="mu">لا أقسام ضمن الباقات المحددة</div>')
+   +(tot>150?`<div class="mu">يظهر أول 150 من ${tot} قسماً — استخدم البحث</div>`:'')
+   +(hit.length?'<div class="mu" style="margin-top:8px">قنوات مطابقة للبحث:</div>'+hit.map(c=>{const full=EDS.cats.has(edKey(c));return `<label class="k"><input type="checkbox" value="${esc(c.id)}" ${full||EDS.chans.has(c.id)?'checked':''} ${full?'disabled':''} onchange="edCh(this)"> ${esc(c.name)} <small class="mu">${esc(c.category||'عام')}</small></label>`}).join(''):'');
+  edCnt();
+}
+function edCat(el){const k=el.dataset.k;el.checked?EDS.cats.add(k):EDS.cats.delete(k);document.querySelectorAll('.edch').forEach(b=>{b.hidden=true;b.innerHTML=''});edCnt()}
+function edOpen(b){
+  const box=$('edc'+b.dataset.i);if(!box.hidden){box.hidden=true;box.innerHTML='';return}
+  const k=b.dataset.k,l=S.d.channels.filter(c=>edKey(c)===k),full=EDS.cats.has(k);
+  box.innerHTML=l.slice(0,300).map(c=>`<label class="k"><input type="checkbox" value="${esc(c.id)}" ${full||EDS.chans.has(c.id)?'checked':''} ${full?'disabled':''} onchange="edCh(this)"> ${esc(c.name)}</label>`).join('')+(l.length>300?'<div class="mu">يظهر أول 300 فقط — حدّد القسم كاملاً أو ابحث بالاسم</div>':'');
+  box.hidden=false;
+}
+function edCh(el){el.checked?EDS.chans.add(el.value):EDS.chans.delete(el.value);edCnt()}
+function edCnt(){const n=$('ecn');if(n&&EDS)n.textContent=EDS.cats.size+' قسم • '+EDS.chans.size+' قناة'}
+async function saveSub(id){
   const u=S.d.accessCodes.find(x=>x.id===id);if(!u)return;
   const code=$('ek').value.trim();if(!code)return toast('الرمز مطلوب');
   if(S.d.accessCodes.some(x=>x.id!==id&&String(x.code).toLowerCase()===code.toLowerCase()))return toast('الرمز مستخدم');
   const p=[...document.querySelectorAll('.epk:checked')].map(x=>x.value);if(!p.length)return toast('اختر باقة واحدة على الأقل');
   const sr=readSrc('q');if(sr===false)return toast('أكمل الهوست واسم المستخدم وكلمة المرور');
-  let e=$('ee').value,d=+$('ex').value;
-  if(d){const b=e&&e>today()?new Date(e):new Date();e=new Date(b.getTime()+d*864e5).toISOString().slice(0,10)}
+  let e=$('ee').value;const xv=$('ex').value;
+  if(xv==='open')e='';
+  else if(+xv){const cur=u.expiresAt&&u.expiresAt>today()?u.expiresAt:today();e=addMonths(e&&e>cur?e:cur,+xv)}
+  const mode=$('et').value;
+  if(!sr&&mode==='custom'&&!EDS.cats.size&&!EDS.chans.size)return toast('اختر قسماً أو قناة واحدة على الأقل');
   u.owner=$('eo').value.trim()||'مشترك';u.code=code;u.expiresAt=e;u.packages=p;
-  if(sr){u.src=sr;u.accessType='all';u.allowedChannels=[]}else{delete u.src;u.accessType=$('et').value}
-  if(u.accessType==='custom'){
-    const vis_=new Set([...document.querySelectorAll('.eca')].map(x=>x.value));
-    const keep=(u.allowedChannels||[]).filter(i=>!vis_.has(i));
-    u.allowedChannels=[...keep,...[...document.querySelectorAll('.eca:checked')].map(x=>x.value)];
-  }else u.allowedChannels=[];
-  push();openAdmin();
+  if(sr){u.src=sr;u.accessType='all';u.allowedChannels=[];u.allowedCategories=[]}
+  else{
+    delete u.src;u.accessType=mode;
+    if(mode==='custom'){u.allowedCategories=[...EDS.cats];u.allowedChannels=[...EDS.chans].filter(i=>{const c=S.d.channels.find(x=>x.id===i);return c&&!EDS.cats.has(edKey(c))})}
+    else{u.allowedChannels=[];u.allowedCategories=[]}
+  }
+  await push();toast('تم حفظ تعديلات المشترك ✓');openAdmin();
 }
 
 /* ===== استيراد Xtream ===== */
