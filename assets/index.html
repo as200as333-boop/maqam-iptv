@@ -224,58 +224,78 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
 .rqi{border:1px solid #d4af3724;border-radius:14px;padding:10px;margin:8px 0;background:#ffffff05}
 
 #ctl input[type=range]{min-height:0!important;padding:0;border:0;box-shadow:none}
-/* ===== عرض أفقي: المشغل بجانب قائمة القنوات (شاشات / تلفاز / بوكس أندرويد / جوال أفقي) ===== */
-@media (orientation:landscape) and (min-width:640px){
+/* ===== الشاشات: المشغل يمين + قائمة القنوات يسار (أضيق) + السابقة/التالية تحت المشغل =====
+   يعمل بالعرض (900px فأكثر) أو بالوضع الأفقي، فلا يعتمد على orientation وحدها */
+@media (min-width:900px),(orientation:landscape) and (min-width:640px){
   html,body{height:100%}
-  body{overflow:hidden;padding:max(1.2vh,env(safe-area-inset-top)) max(1.5vw,env(safe-area-inset-right)) max(1.2vh,env(safe-area-inset-bottom)) max(1.5vw,env(safe-area-inset-left))}
+  body{overflow:hidden;padding:1.2vh 1.5vw;padding:max(1.2vh,env(safe-area-inset-top)) max(1.5vw,env(safe-area-inset-right)) max(1.2vh,env(safe-area-inset-bottom)) max(1.5vw,env(safe-area-inset-left))}
   #app:not([hidden]){height:100%}
+  /* الصفحة rtl: العمود الأول (المشغل) يظهر يمين، والثاني (القائمة) يسار */
   #app .box{
     max-width:none;height:100%;padding:0;margin:0;
     display:grid;gap:8px 16px;
-    grid-template-columns:minmax(290px,34%) minmax(0,1fr);
-    grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto;
-    grid-template-areas:"ub ub" "hd hd" "rw pl" "tb pl" "ct pl" "ls pl" "sy pl";
+    grid-template-columns:minmax(0,1fr) minmax(250px,27%);
+    grid-template-rows:auto auto minmax(0,1fr);
+    grid-template-areas:"ub ub" "hd hd" "pc lc";
   }
   #ubar{grid-area:ub;margin:0;padding:5px 12px}
   header{grid-area:hd;position:static;margin:0;padding:4px 0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  #app .box>.row{grid-area:rw;margin:0;gap:6px}
-  #app .box>.row button{flex:1;padding:8px 6px;font-size:13px;white-space:nowrap}
-  #tabs{grid-area:tb;margin:0}
-  #cats{grid-area:ct;margin:0}
-  #list{grid-area:ls;margin:0!important;display:block!important;overflow-y:auto;min-height:0;padding:6px;
+
+  /* عمود المشغل: المشغل ثم أزرار السابقة/التالية تحته */
+  #pcol{grid-area:pc;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;--pw:calc((100vh - 175px) * 16 / 9)}
+  #pcol>.row{margin:10px 0 0;gap:8px;flex-wrap:nowrap}
+  #pcol>.row button{flex:1;padding:11px 8px;white-space:nowrap}
+  #pcol>.row button[onclick^="step"]{flex:1.4;font-weight:700}
+  #pw:not(.fs),#pcol>.row{width:100%;max-width:var(--pw)}
+  #pw:not(.fs){max-height:none;margin:0;aspect-ratio:16/9}
+
+  /* عمود القنوات: تبويبات + أقسام + قائمة قابلة للتمرير */
+  #lcol{grid-area:lc;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+  #tabs,#cats{margin:0;flex:none}
+  #list{margin:0!important;display:block!important;flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px;
         overscroll-behavior:contain;scroll-padding:12px;-webkit-overflow-scrolling:touch}
   #list .ch{margin-bottom:4px}
-  #sync{grid-area:sy;margin:0!important;font-size:11px}
-  #pw:not(.fs){
-    grid-area:pl;align-self:start;justify-self:center;margin:0;
-    width:min(100%,calc((100dvh - 118px) * 16 / 9));
-    max-height:none;aspect-ratio:16/9;
-  }
-  #pw.fs{width:auto}
-  /* قائمة أخف لتناسب ارتفاع الشاشة الأفقية */
+  #sync{margin:0!important;font-size:11px;flex:none}
   #mnu{max-height:55%}
 }
-/* جوال أفقي (ارتفاع صغير): تصغير العناصر */
+@supports (height:100dvh){
+  @media (min-width:900px),(orientation:landscape) and (min-width:640px){
+    #pcol{--pw:calc((100dvh - 175px) * 16 / 9)}
+  }
+}
+/* جوال أفقي (ارتفاع صغير) */
 @media (orientation:landscape) and (max-height:480px) and (min-width:640px){
   body{font-size:14px}
   #ubar{display:none}
   .wm{font-size:18px}.mk{width:26px;height:29px}
-  #app .box{gap:4px 10px;grid-template-columns:minmax(240px,38%) minmax(0,1fr)}
-  #pw:not(.fs){width:min(100%,calc((100dvh - 62px) * 16 / 9))}
+  #app .box{gap:4px 10px;grid-template-columns:minmax(0,1fr) minmax(220px,32%)}
+  #pcol{--pw:calc((100vh - 112px) * 16 / 9)}
+  #pcol>.row{margin-top:6px}
+  #pcol>.row button{padding:6px 8px}
   button,input{min-height:36px}
   .ch{min-height:46px;padding:5px 8px}
   .ch img{width:34px!important;height:34px!important}
   #pullb{display:none}
 }
+@supports (height:100dvh){
+  @media (orientation:landscape) and (max-height:480px) and (min-width:640px){
+    #pcol{--pw:calc((100dvh - 112px) * 16 / 9)}
+  }
+}
 /* تلفاز / بوكس: قائمة أوسع وخط أكبر لسهولة القراءة من بعيد */
-@media (orientation:landscape) and (min-width:1280px) and (min-height:600px){
-  #app .box{grid-template-columns:minmax(380px,31%) minmax(0,1fr);gap:10px 22px}
-  #pw:not(.fs){width:min(100%,calc((100dvh - 130px) * 16 / 9))}
+@media (min-width:1280px) and (min-height:600px){
+  #app .box{grid-template-columns:minmax(0,1fr) minmax(340px,27%);gap:10px 22px}
+  #pcol{--pw:calc((100vh - 195px) * 16 / 9)}
   .ch{min-height:68px}
   .ch img{width:48px!important;height:48px!important}
   .ch .n div{font-size:1.05rem}
 }
-@media (orientation:landscape) and (min-width:1900px){
+@supports (height:100dvh){
+  @media (min-width:1280px) and (min-height:600px){
+    #pcol{--pw:calc((100dvh - 195px) * 16 / 9)}
+  }
+}
+@media (min-width:1900px){
   html{font-size:20px}
 }
 
@@ -310,7 +330,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
 <header><div class="brand"><svg class="mk"><use href="#mq-mark"/></svg><span class="wm">A12</span></div><div class="row" style="margin:0">
 <input id="q" placeholder="بحث..." style="width:130px;margin:0" oninput="S.lim=80;renderList()">
 <button id="pullb" onclick="pullNow()" hidden title="سحب أحدث نسخة من الدرايف الآن">⟳ سحب من الدرايف</button><button id="adm" onclick="openAdmin()" hidden>⚙ الإدارة</button><button onclick="logout()">خروج</button></div></header>
-<div id="pw"><video id="v" playsinline webkit-playsinline preload="auto"></video><div id="gl"></div><div id="dim"></div><div id="spin" hidden></div><div id="ind" hidden></div>
+<div id="pcol"><div id="pw"><video id="v" playsinline webkit-playsinline preload="auto"></video><div id="gl"></div><div id="dim"></div><div id="spin" hidden></div><div id="ind" hidden></div>
 <button id="big" hidden aria-label="تشغيل"></button>
 <div id="ctl"><input id="sk" type="range" min="0" max="1000" value="0" step="1" aria-label="التقدم">
 <div class="cr"><button id="bpv" hidden aria-label="الحلقة السابقة"></button><button id="bp" aria-label="تشغيل / إيقاف"></button><button id="bnx" hidden aria-label="الحلقة التالية"></button><button id="bm" aria-label="كتم"></button><input id="vl" type="range" min="0" max="100" value="100" aria-label="الصوت">
@@ -322,9 +342,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
 <div id="bar"><div><span id="cn">اختر قناة</span><span id="stbadge"></span></div><span><button style="padding:2px 8px" onclick="step(-1)" title="القناة السابقة">›</button> <button style="padding:2px 8px" onclick="step(1)" title="القناة التالية">‹</button> <button style="padding:2px 8px" onclick="fsT()" title="ملء الشاشة">⛶</button></span></div>
 <div id="ov" hidden><div id="ovt"></div><div class="r" id="ovb"></div></div></div>
 <div class="row"><button onclick="step(-1)">› السابقة</button><button onclick="step(1)">التالية ‹</button>
-<button onclick="reload()">↻ تحديث البث</button><button id="epb" onclick="epList()" hidden>📋 الحلقات</button></div>
-<div class="chips" id="tabs" hidden></div><div class="chips" id="cats"></div><div class="card" id="list" style="margin-top:8px"></div>
-<div class="mu" id="sync" style="margin-top:8px"></div></div></div>
+<button onclick="reload()">↻ تحديث البث</button><button id="epb" onclick="epList()" hidden>📋 الحلقات</button></div></div>
+<div id="lcol"><div class="chips" id="tabs" hidden></div><div class="chips" id="cats"></div><div class="card" id="list" style="margin-top:8px"></div>
+<div class="mu" id="sync" style="margin-top:8px"></div></div></div></div>
 
 <div id="md" hidden onclick="if(event.target===this)closeM()"><div class="card" id="mc"></div></div>
 <div id="toast"></div>
