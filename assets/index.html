@@ -222,6 +222,68 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
   .row{margin:8px 0}
 }
 .rqi{border:1px solid #d4af3724;border-radius:14px;padding:10px;margin:8px 0;background:#ffffff05}
+
+#ctl input[type=range]{min-height:0!important;padding:0;border:0;box-shadow:none}
+/* ===== عرض أفقي: المشغل بجانب قائمة القنوات (شاشات / تلفاز / بوكس أندرويد / جوال أفقي) ===== */
+@media (orientation:landscape) and (min-width:640px){
+  html,body{height:100%}
+  body{overflow:hidden;padding:max(1.2vh,env(safe-area-inset-top)) max(1.5vw,env(safe-area-inset-right)) max(1.2vh,env(safe-area-inset-bottom)) max(1.5vw,env(safe-area-inset-left))}
+  #app:not([hidden]){height:100%}
+  #app .box{
+    max-width:none;height:100%;padding:0;margin:0;
+    display:grid;gap:8px 16px;
+    grid-template-columns:minmax(290px,34%) minmax(0,1fr);
+    grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto;
+    grid-template-areas:"ub ub" "hd hd" "rw pl" "tb pl" "ct pl" "ls pl" "sy pl";
+  }
+  #ubar{grid-area:ub;margin:0;padding:5px 12px}
+  header{grid-area:hd;position:static;margin:0;padding:4px 0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  #app .box>.row{grid-area:rw;margin:0;gap:6px}
+  #app .box>.row button{flex:1;padding:8px 6px;font-size:13px;white-space:nowrap}
+  #tabs{grid-area:tb;margin:0}
+  #cats{grid-area:ct;margin:0}
+  #list{grid-area:ls;margin:0!important;display:block!important;overflow-y:auto;min-height:0;padding:6px;
+        overscroll-behavior:contain;scroll-padding:12px;-webkit-overflow-scrolling:touch}
+  #list .ch{margin-bottom:4px}
+  #sync{grid-area:sy;margin:0!important;font-size:11px}
+  #pw:not(.fs){
+    grid-area:pl;align-self:start;justify-self:center;margin:0;
+    width:min(100%,calc((100dvh - 118px) * 16 / 9));
+    max-height:none;aspect-ratio:16/9;
+  }
+  #pw.fs{width:auto}
+  /* قائمة أخف لتناسب ارتفاع الشاشة الأفقية */
+  #mnu{max-height:55%}
+}
+/* جوال أفقي (ارتفاع صغير): تصغير العناصر */
+@media (orientation:landscape) and (max-height:480px) and (min-width:640px){
+  body{font-size:14px}
+  #ubar{display:none}
+  .wm{font-size:18px}.mk{width:26px;height:29px}
+  #app .box{gap:4px 10px;grid-template-columns:minmax(240px,38%) minmax(0,1fr)}
+  #pw:not(.fs){width:min(100%,calc((100dvh - 62px) * 16 / 9))}
+  button,input{min-height:36px}
+  .ch{min-height:46px;padding:5px 8px}
+  .ch img{width:34px!important;height:34px!important}
+  #pullb{display:none}
+}
+/* تلفاز / بوكس: قائمة أوسع وخط أكبر لسهولة القراءة من بعيد */
+@media (orientation:landscape) and (min-width:1280px) and (min-height:600px){
+  #app .box{grid-template-columns:minmax(380px,31%) minmax(0,1fr);gap:10px 22px}
+  #pw:not(.fs){width:min(100%,calc((100dvh - 130px) * 16 / 9))}
+  .ch{min-height:68px}
+  .ch img{width:48px!important;height:48px!important}
+  .ch .n div{font-size:1.05rem}
+}
+@media (orientation:landscape) and (min-width:1900px){
+  html{font-size:20px}
+}
+
+/* ===== التحكم بالريموت (D-pad) ===== */
+#pw:focus-visible{outline:4px solid var(--ac2);outline-offset:3px}
+#pw.fs:focus-visible{outline-offset:-6px}
+#ctl button:focus-visible,#bar button:focus-visible,#mnu button:focus-visible,#big:focus-visible{background:#d4af37;color:#1a1300;outline:3px solid #fff;outline-offset:1px;transform:scale(1.08)}
+#ctl input[type=range]:focus-visible{outline:3px solid var(--ac2);outline-offset:4px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dd8e"/><stop offset=".55" stop-color="#c9a24b"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
@@ -415,7 +477,7 @@ async function quickReg(){
     LASTREG={n,c,code:'',note:'هذا الجهاز استخدم التجربة سابقاً'};
     mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px">🔒</div><div style="font-weight:700;margin:6px 0">التجربة المجانية استُخدمت على هذا الجهاز</div>
     <div class="mu">للحصول على اشتراك أو استرجاع رمزك تواصل مع الإدارة.</div>
-    <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="regWa()">📲 تواصل مع الإدارة عبر واتساب</button>
+    <button ${getWA()?'':'hidden'} class="p" style="width:100%;margin-top:10px;padding:12px" onclick="regWa()">📲 تواصل مع الإدارة عبر واتساب</button>
     ${waLine()}<button style="width:100%;margin-top:6px;padding:9px;font-size:13px" onclick="copyReg()">نسخ نص الرسالة</button>
     <button style="width:100%;margin-top:8px;padding:10px" onclick="closeM()">إغلاق</button></div>`);
     return;
@@ -429,7 +491,7 @@ async function quickReg(){
   <div class="mu">رمز الدخول الخاص بك (احتفظ به):</div>
   <div dir="ltr" style="font-size:26px;font-weight:700;letter-spacing:3px;color:var(--ac2);margin:8px 0;user-select:all">${esc(code)}</div>
   <button style="width:100%;padding:10px" onclick="copyTxt('${esc(code)}')">نسخ الرمز</button>
-  <button style="width:100%;margin-top:8px;padding:11px;border-color:#25d36666;color:#25d366" onclick="regWa()">📲 إرسال الطلب للإدارة عبر واتساب</button>
+  <button ${getWA()?'':'hidden'} style="width:100%;margin-top:8px;padding:11px;border-color:#25d36666;color:#25d366" onclick="regWa()">📲 إرسال الطلب للإدارة عبر واتساب</button>
   ${waLine()}<button style="width:100%;margin-top:6px;padding:9px;font-size:13px" onclick="copyReg()">نسخ نص الرسالة</button>
   <div class="mu" style="margin-top:8px">ادخل الآن بهذا الرمز وأكمل بيانات سيرفرك لتبدأ المشاهدة. لديك فترة تجريبية ${TRIAL_DAYS} يوم، وبعدها يفعّل المدير اشتراكك.</div>
   <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="closeM();doLogin()">دخول الآن</button></div>`);
@@ -445,7 +507,7 @@ function showExpired(u,out){
   mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px">⏰</div>
   <div style="font-weight:700;margin:6px 0">${tr?'انتهت الفترة التجريبية':'انتهى اشتراكك'}</div>
   <div class="mu">${tr?'لمتابعة المشاهدة تواصل مع الإدارة لتفعيل اشتراكك.':'للتجديد تواصل مع الإدارة.'}</div>
-  ${waLine()}<button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="expWa()">📲 ${tr?'طلب تفعيل الاشتراك':'طلب التجديد'} عبر واتساب</button>
+  ${waLine()}<button ${getWA()?'':'hidden'} class="p" style="width:100%;margin-top:10px;padding:12px" onclick="expWa()">📲 ${tr?'طلب تفعيل الاشتراك':'طلب التجديد'} عبر واتساب</button>
   <button style="width:100%;margin-top:6px;padding:9px;font-size:13px" onclick="copyExp()">نسخ نص الرسالة</button>
   <button style="width:100%;margin-top:8px;padding:10px" onclick="${out?'logout()':'closeM()'}">إغلاق</button></div>`);
 }
@@ -857,12 +919,13 @@ function startPres(){clearInterval(_pt);PRES={ok:null,list:[]};presLoad();_pt=se
 const applyMy=u=>{const m=jget('mq_mysrc',null);return u&&u.ps&&!u.src&&m&&m.code===u.code?{...u,src:m.src}:u};
 let _rqt=null;
 function rqBox(h){mod('<div class="row" style="justify-content:space-between;margin:0"><h3 style="margin:0">'+h[0]+'</h3><button onclick="clearTimeout(_rqt);closeM()">✕</button></div><div class="orn"></div>'+h[1])}
-const ADMIN_WA='966503062849';
-const getWA=()=>String((S.d&&S.d.wa)||ADMIN_WA).replace(/\D/g,'');
+const getWA=()=>String((S.d&&S.d.wa)||'').replace(/\D/g,'');
 let LASTREG=null;
 function copyQuiet(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});return}}catch(e){}try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e){}}
 function openWA(t){
-  const num=getWA(),enc=encodeURIComponent(t),web='https://wa.me/'+num+'?text='+enc,app='whatsapp://send?phone='+num+'&text='+enc;
+  const num=getWA();
+  if(!num){copyQuiet(t);toast('لم تضف الإدارة رقم واتساب بعد');return}
+  const enc=encodeURIComponent(t),web='https://wa.me/'+num+'?text='+enc,app='whatsapp://send?phone='+num+'&text='+enc;
   copyQuiet(t);
   let w=null;try{w=window.open(web,'_blank')}catch(e){}
   if(w)return;
@@ -871,7 +934,7 @@ function openWA(t){
   toast('تم نسخ الرسالة، ألصقها في واتساب إن لم يُفتح');
   setTimeout(()=>{if(!document.hidden)location.href=web},1800);
 }
-const waLine=()=>`<div class="mu" style="margin-top:8px">أو أرسل الرسالة يدوياً إلى واتساب: <b dir="ltr" style="user-select:all">+${getWA()}</b></div>`;
+const waLine=()=>getWA()?`<div class="mu" style="margin-top:8px">أو أرسل الرسالة يدوياً إلى واتساب: <b dir="ltr" style="user-select:all">+${getWA()}</b></div>`:`<div class="mu" style="margin-top:8px">لم تضف الإدارة رقم واتساب بعد، انسخ الرسالة وأرسلها للإدارة.</div>`;
 function regMsg(){const R=LASTREG;return R?'طلب اشتراك جديد\nالاسم: '+R.n+(R.code?'\nرمز الدخول: '+R.code:'')+(R.c?'\nالجوال: '+R.c:'')+(R.note?'\nملاحظة: '+R.note:''):''}
 function expMsg(){const u=window._exp;return u?(u.trial?'طلب تفعيل اشتراك بعد انتهاء التجربة':'طلب تجديد اشتراك')+'\nالاسم: '+u.owner+'\nرمز الدخول: '+u.code:''}
 async function getDevice(){
@@ -1018,7 +1081,7 @@ function openAdmin(){
    <input id="xh" placeholder="الهوست مثل http://example.com:8080" dir="ltr"><input id="xu" placeholder="اسم المستخدم" dir="ltr" autocomplete="off"><input id="xp" placeholder="كلمة المرور" dir="ltr" autocomplete="off">
    <button class="p" onclick="xtFetch()">جلب الأقسام</button><div class="mu" id="xs" style="margin-top:6px"></div><div id="xtc"></div><div id="xauto">${autoHTML()}</div></details>
   <details><summary>رقم واتساب الإدارة</summary>
-   <div class="mu">يصل إليه طلب التسجيل والتفعيل والتجديد (مع رمز الدولة بدون + مثل 966503062849)</div>
+   <div class="mu">يصل إليه طلب التسجيل والتفعيل والتجديد (مع رمز الدولة بدون + مثل 9665XXXXXXXX)</div>
    <input id="waNum" value="${esc(getWA())}" dir="ltr" inputmode="numeric" placeholder="966XXXXXXXXX">
    <button class="p" onclick="saveWA()">حفظ الرقم</button></details>
   <details ontoggle="if(this.open)rqLoad()"><summary id="rqsum">طلبات الاشتراك</summary><div id="rqbox" class="mu">جارٍ التحميل…</div></details>
@@ -1612,6 +1675,132 @@ document.addEventListener('keydown',e=>{
 
 v.volume=sv('mq_vol',1);v.defaultPlaybackRate=spd;setBr(br);vsl();sync();ui(true);
 return{fs,levels,reset,ui};
+})();
+
+
+/* ===== التحكم بالريموت: تنقل بالأسهم + موافق + رجوع (تلفاز / بوكس أندرويد) ===== */
+(function(){
+  const pw=$('pw'),md=$('md'),mnu=$('mnu');
+  const FOC='button:not([disabled]),input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])';
+  pw.tabIndex=0;pw.setAttribute('aria-label','المشغل');
+  const DIR={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R'};
+  const KC={19:'ArrowUp',20:'ArrowDown',21:'ArrowLeft',22:'ArrowRight',23:'Enter',66:'Enter',4:'Back',166:'ChannelUp',167:'ChannelDown',85:'MediaPlayPause',126:'MediaPlay',127:'MediaPause'};
+  const keyOf=e=>KC[e.keyCode]&&(!e.key||e.key==='Unidentified'||e.key==='Dpad'||/^(Dpad|GoBack|BrowserBack)/.test(e.key))?KC[e.keyCode]:(e.key==='GoBack'||e.key==='BrowserBack'?'Back':e.key);
+  const isFs=()=>pw.classList.contains('fs');
+  const uiOn=()=>pw.classList.contains('ui');
+  const vis=el=>{if(el.closest('[hidden]'))return false;const r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;const c=getComputedStyle(el);return c.visibility!=='hidden'&&c.display!=='none'};
+  function root(){
+    if(!md.hidden)return $('mc');
+    if(!mnu.hidden)return mnu;
+    if(!$('login').hidden&&$('app').hidden)return $('login');
+    if(isFs())return uiOn()?pw:null;
+    return $('app');
+  }
+  function cands(r){
+    return [...r.querySelectorAll(FOC)].filter(el=>{
+      if(!vis(el))return false;
+      /* عناصر المشغل المخفية لا تُختار إلا إذا ظهرت أدوات التحكم */
+      if(el!==pw&&el.closest('#pw')&&!uiOn()&&!mnu.contains(el))return false;
+      if(el.id==='gl'||el.id==='ov'&&false)return false;
+      return true;
+    });
+  }
+  const gap=(a1,a2,b1,b2)=>Math.max(0,Math.max(a1,b1)-Math.min(a2,b2));
+  function pick(from,list,d){
+    const a=from.getBoundingClientRect(),acx=a.left+a.width/2,acy=a.top+a.height/2;
+    let best=null,bs=1e9;
+    for(const el of list){
+      if(el===from||from.contains(el)&&el!==from&&false)continue;
+      const b=el.getBoundingClientRect(),bcx=b.left+b.width/2,bcy=b.top+b.height/2;
+      let p,q;
+      if(d==='R'){if(bcx<=acx+2)continue;p=Math.max(0,b.left-a.right);q=gap(a.top,a.bottom,b.top,b.bottom)}
+      else if(d==='L'){if(bcx>=acx-2)continue;p=Math.max(0,a.left-b.right);q=gap(a.top,a.bottom,b.top,b.bottom)}
+      else if(d==='D'){if(bcy<=acy+2)continue;p=Math.max(0,b.top-a.bottom);q=gap(a.left,a.right,b.left,b.right)}
+      else{if(bcy>=acy-2)continue;p=Math.max(0,a.top-b.bottom);q=gap(a.left,a.right,b.left,b.right)}
+      const sc=p+q*3+Math.hypot(bcx-acx,bcy-acy)*.02;
+      if(sc<bs){bs=sc;best=el}
+    }
+    return best;
+  }
+  function go(el){
+    if(!el)return;
+    el.focus({preventScroll:true});
+    try{el.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
+  }
+  function focusFirst(){
+    const r=root();if(!r)return;
+    const l=cands(r);
+    const pref=r===$('app')?(r.querySelector('#list .ch.on')||r.querySelector('#list .ch')):null;
+    go(pref&&vis(pref)?pref:l[0]);
+  }
+  let seq=0;
+  document.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    const k=keyOf(e),ae=document.activeElement,tag=ae&&ae.tagName;
+    const typing=(tag==='INPUT'&&!/^(range|button|checkbox|radio|submit)$/.test(ae.type))||tag==='TEXTAREA';
+    const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+
+    /* رجوع: يغلق النافذة ثم القائمة ثم ملء الشاشة */
+    if(k==='Back'||(k==='Escape')||(k==='Backspace'&&!typing)){
+      if(!md.hidden){stop();closeM();return}
+      if(!mnu.hidden){stop();mnu.hidden=true;PL.ui(true);return}
+      if(isFs()){stop();fsT();return}
+      return;
+    }
+    if($('app').hidden&&$('login').hidden)return;
+
+    /* أزرار الوسائط */
+    if(k==='MediaPlayPause'||k==='MediaPlay'||k==='MediaPause'){stop();$('bp').click();return}
+    if(k==='MediaTrackNext'){stop();step(1);return}
+    if(k==='MediaTrackPrevious'){stop();step(-1);return}
+
+    /* ملء الشاشة بدون ظهور أدوات التحكم: الأسهم تغيّر القناة والتقديم، موافق تُظهر الأدوات */
+    if(isFs()&&md.hidden&&mnu.hidden&&!uiOn()){
+      if(DIR[k]||k==='Enter'||k===' '){
+        if(ae!==pw)pw.focus({preventScroll:true});
+        if(k==='Enter'||k===' '){stop();PL.ui(true);go($('bp'));return}
+        /* الأسهم تُترك للمعالجات الأصلية (قناة سابقة/تالية، تقديم/تأخير) */
+        PL.ui(true);pw.classList.remove('ui');
+        return;
+      }
+      return;
+    }
+
+    const d=DIR[k];
+    if(d){
+      /* داخل حقل نص: اليمين/اليسار لتحريك المؤشر، والأعلى/الأسفل للتنقل */
+      if(typing&&(d==='L'||d==='R'))return;
+      if(tag==='TEXTAREA')return;
+      if(tag==='SELECT'&&(d==='L'||d==='R'))return;
+      if(tag==='INPUT'&&ae.type==='range'&&(d==='L'||d==='R'))return;/* شريط الصوت/التقدم */
+      const r=root();if(!r)return;
+      const list=cands(r);
+      if(!list.length)return;
+      stop();
+      if(!ae||ae===document.body||!r.contains(ae)&&ae!==pw){go(list[0]);return}
+      const nx=pick(ae,list,d);
+      if(nx){go(nx);if(isFs())PL.ui(true)}
+      else if(r===$('app')&&d==='U'){/* أعلى القائمة: ابقَ مكانك */}
+      return;
+    }
+
+    if(k==='Enter'){
+      if(ae===pw){stop();if(!isFs())fsT();else PL.ui(true);return}
+      /* عناصر div القابلة للتركيز (غير الأزرار) تُنفَّذ بزر موافق */
+      if(ae&&ae.hasAttribute('tabindex')&&!/^(BUTTON|INPUT|SELECT|TEXTAREA|A)$/.test(tag)&&!ae.hasAttribute('onkeydown')){stop();ae.click()}
+    }
+  },true);
+
+  /* تركيز تلقائي: شاشة الدخول، التطبيق بعد الدخول، النوافذ */
+  const watch=(el,fn)=>new MutationObserver(fn).observe(el,{attributes:true,attributeFilter:['hidden']});
+  let back=null;
+  watch($('app'),()=>{if(!$('app').hidden)setTimeout(focusFirst,350)});
+  watch(md,()=>{
+    if(!md.hidden){back=document.activeElement;setTimeout(()=>{const c=cands($('mc'));go(c.find(x=>x.tagName!=='BUTTON'||!/✕/.test(x.textContent))||c[0])},120)}
+    else if(back&&document.contains(back)){const b=back;back=null;setTimeout(()=>{if(vis(b))go(b);else focusFirst()},50)}
+  });
+  watch(mnu,()=>{if(!mnu.hidden)setTimeout(()=>go(mnu.querySelector('button.on')||mnu.querySelector('button')),60)});
+  setTimeout(()=>{if(!$('login').hidden)go($('code'))},300);
 })();
 
 /* ===== بدء التشغيل ===== */
