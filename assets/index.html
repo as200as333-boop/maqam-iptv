@@ -416,6 +416,7 @@ async function quickReg(){
     mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px">🔒</div><div style="font-weight:700;margin:6px 0">التجربة المجانية استُخدمت على هذا الجهاز</div>
     <div class="mu">للحصول على اشتراك أو استرجاع رمزك تواصل مع الإدارة.</div>
     <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="regWa()">📲 تواصل مع الإدارة عبر واتساب</button>
+    ${waLine()}<button style="width:100%;margin-top:6px;padding:9px;font-size:13px" onclick="copyReg()">نسخ نص الرسالة</button>
     <button style="width:100%;margin-top:8px;padding:10px" onclick="closeM()">إغلاق</button></div>`);
     return;
   }
@@ -423,12 +424,13 @@ async function quickReg(){
   ac.push({id:'k'+uid(),code,did:dv.did,fp:dv.fp,owner:n,contact:c,createdAt:Date.now(),accessType:'all',packages:['live','movie','series'],ps:1,trial:1,expiresAt:addDays(TRIAL_DAYS)});
   S.d=Object.assign({},r,{accessCodes:ac,adminHash:r.adminHash||'',proxyUrl:r.proxyUrl||S.d.proxyUrl||DEF_PROXY});
   await push(true);
-  $('code').value=code;LASTREG={n,c,code};
+  $('code').value=code;try{L.setItem('mq_lastcode',code)}catch(e){}LASTREG={n,c,code};
   mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px;color:var(--ac)">✅</div><div style="font-weight:700;margin:6px 0">تم التسجيل بنجاح</div>
   <div class="mu">رمز الدخول الخاص بك (احتفظ به):</div>
   <div dir="ltr" style="font-size:26px;font-weight:700;letter-spacing:3px;color:var(--ac2);margin:8px 0;user-select:all">${esc(code)}</div>
   <button style="width:100%;padding:10px" onclick="copyTxt('${esc(code)}')">نسخ الرمز</button>
   <button style="width:100%;margin-top:8px;padding:11px;border-color:#25d36666;color:#25d366" onclick="regWa()">📲 إرسال الطلب للإدارة عبر واتساب</button>
+  ${waLine()}<button style="width:100%;margin-top:6px;padding:9px;font-size:13px" onclick="copyReg()">نسخ نص الرسالة</button>
   <div class="mu" style="margin-top:8px">ادخل الآن بهذا الرمز وأكمل بيانات سيرفرك لتبدأ المشاهدة. لديك فترة تجريبية ${TRIAL_DAYS} يوم، وبعدها يفعّل المدير اشتراكك.</div>
   <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="closeM();doLogin()">دخول الآن</button></div>`);
 }
@@ -443,14 +445,12 @@ function showExpired(u,out){
   mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px">⏰</div>
   <div style="font-weight:700;margin:6px 0">${tr?'انتهت الفترة التجريبية':'انتهى اشتراكك'}</div>
   <div class="mu">${tr?'لمتابعة المشاهدة تواصل مع الإدارة لتفعيل اشتراكك.':'للتجديد تواصل مع الإدارة.'}</div>
-  <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="expWa()">📲 ${tr?'طلب تفعيل الاشتراك':'طلب التجديد'} عبر واتساب</button>
+  ${waLine()}<button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="expWa()">📲 ${tr?'طلب تفعيل الاشتراك':'طلب التجديد'} عبر واتساب</button>
+  <button style="width:100%;margin-top:6px;padding:9px;font-size:13px" onclick="copyExp()">نسخ نص الرسالة</button>
   <button style="width:100%;margin-top:8px;padding:10px" onclick="${out?'logout()':'closeM()'}">إغلاق</button></div>`);
 }
-function expWa(){
-  const u=window._exp;if(!u)return;
-  const t=(u.trial?'طلب تفعيل اشتراك بعد انتهاء التجربة':'طلب تجديد اشتراك')+'\nالاسم: '+u.owner+'\nرمز الدخول: '+u.code;
-  window.open('https://wa.me/'+getWA()+'?text='+encodeURIComponent(t),'_blank');
-}
+function expWa(){const t=expMsg();if(t)openWA(t)}
+function copyExp(){const t=expMsg();if(t)copyTxt(t)}
 async function tryLogin(c,viaAdmin){
   const find=()=>S.d.accessCodes.find(x=>x.role!=='admin'&&String(x.code).toLowerCase()===c.toLowerCase());
   const isAdm=async()=>S.d.accessCodes.some(x=>x.role==='admin'&&x.code===c)||!!(S.d.adminHash&&await sha(c)===S.d.adminHash);
@@ -860,6 +860,20 @@ function rqBox(h){mod('<div class="row" style="justify-content:space-between;mar
 const ADMIN_WA='966503062849';
 const getWA=()=>String((S.d&&S.d.wa)||ADMIN_WA).replace(/\D/g,'');
 let LASTREG=null;
+function copyQuiet(t){try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(()=>{});return}}catch(e){}try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e){}}
+function openWA(t){
+  const num=getWA(),enc=encodeURIComponent(t),web='https://wa.me/'+num+'?text='+enc,app='whatsapp://send?phone='+num+'&text='+enc;
+  copyQuiet(t);
+  let w=null;try{w=window.open(web,'_blank')}catch(e){}
+  if(w)return;
+  /* داخل التطبيق (WebView): نحاول فتح تطبيق واتساب مباشرة دون مغادرة الصفحة */
+  try{const f=document.createElement('iframe');f.style.display='none';f.src=app;document.body.appendChild(f);setTimeout(()=>f.remove(),3000)}catch(e){}
+  toast('تم نسخ الرسالة، ألصقها في واتساب إن لم يُفتح');
+  setTimeout(()=>{if(!document.hidden)location.href=web},1800);
+}
+const waLine=()=>`<div class="mu" style="margin-top:8px">أو أرسل الرسالة يدوياً إلى واتساب: <b dir="ltr" style="user-select:all">+${getWA()}</b></div>`;
+function regMsg(){const R=LASTREG;return R?'طلب اشتراك جديد\nالاسم: '+R.n+(R.code?'\nرمز الدخول: '+R.code:'')+(R.c?'\nالجوال: '+R.c:'')+(R.note?'\nملاحظة: '+R.note:''):''}
+function expMsg(){const u=window._exp;return u?(u.trial?'طلب تفعيل اشتراك بعد انتهاء التجربة':'طلب تجديد اشتراك')+'\nالاسم: '+u.owner+'\nرمز الدخول: '+u.code:''}
 async function getDevice(){
   let did='';try{did=L.getItem('mq_did')||'';if(!did){const b=new Uint8Array(12);crypto.getRandomValues(b);did=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');L.setItem('mq_did',did)}}catch(e){}
   let cv='',gl='';
@@ -870,11 +884,8 @@ async function getDevice(){
   const fp=await sha([n.userAgent,n.platform,n.language,sc.width+'x'+sc.height+'x'+sc.colorDepth,devicePixelRatio,tz,n.hardwareConcurrency,n.deviceMemory,n.maxTouchPoints,cv,gl].join('|'));
   return {did,fp};
 }
-function regWa(){
-  if(!LASTREG)return;
-  const t='طلب اشتراك جديد\nالاسم: '+LASTREG.n+(LASTREG.code?'\nرمز الدخول: '+LASTREG.code:'')+(LASTREG.c?'\nالجوال: '+LASTREG.c:'')+(LASTREG.note?'\nملاحظة: '+LASTREG.note:'');
-  window.open('https://wa.me/'+getWA()+'?text='+encodeURIComponent(t),'_blank');
-}
+function regWa(){const t=regMsg();if(t)openWA(t)}
+function copyReg(){const t=regMsg();if(t){copyTxt(t)}}
 /* صفحة إعداد بيانات المشترك */
 let _sf=false;
 function srcSetup(){
@@ -1606,6 +1617,7 @@ return{fs,levels,reset,ui};
 /* ===== بدء التشغيل ===== */
 $('code').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
 $('code').addEventListener('input',()=>{$('lerr').hidden=true});
+try{const lc=L.getItem('mq_lastcode');if(lc&&!$('code').value)$('code').value=lc}catch(e){}
 (function initApp(){
   try{
     const m=location.hash.match(/code=([^&]+)/)||location.search.match(/[?&]code=([^&]+)/);
