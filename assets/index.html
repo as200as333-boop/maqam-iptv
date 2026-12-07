@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" media="print" onload="this.media='all'">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com"><title>A12</title>
+<!-- A12 build 6 -->
 <style>
 :root{--bg:#07080c;--card:#10121a;--line:#2b2819;--tx:#efe9d8;--mu:#9a947f;--ac:#d4af37;--ac2:#f0d27a;--ok:#34d399;--bad:#f87171}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -66,8 +67,6 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 .shake{animation:shk .4s}
 
 /* لوحة مفاتيح الريموت للشاشات */
-#tvpad{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px;direction:ltr}
-#tvpad button{padding:8px 4px;font-weight:700;font-size:14px;border-radius:10px}
 .tv-banner{background:#1b160a;border:1px solid var(--ac);border-radius:12px;padding:10px;margin-top:10px;font-size:13px;text-align:center;line-height:1.6}
 
 /* ===== تحسين الشاشات الكبيرة (التلفزيون وبوكس الأندرويد واللاب توب) ===== */
@@ -238,13 +237,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
 <div class="lg"><svg class="mk big"><use href="#mq-mark"/></svg><div class="wm big">A12</div></div><div class="orn"></div>
 <div class="mu" id="lst">جارٍ الاتصال بالسحابة...</div>
 <input id="code" placeholder="أدخل رمز الدخول" autocomplete="off" dir="ltr" style="text-align:center;margin-top:10px;font-size:17px;letter-spacing:1px">
-<div id="tvpad" hidden></div>
 <div class="err" id="lerr" hidden></div>
 <button class="p" id="lbtn" style="width:100%;margin-top:6px;padding:12px" onclick="doLogin()">دخول</button>
-<button type="button" id="rqbtn" onclick="openReq()" style="width:100%;margin-top:8px;padding:11px;border-color:#d4af3755;color:var(--ac2)">✦ طلب اشتراك جديد</button>
-<div class="row" style="margin-top:8px;justify-content:center">
-  <button type="button" onclick="toggleTvPad()" style="flex:1;font-size:13px">⌨ لوحة الريموت</button>
-</div>
+<button type="button" id="rqbtn" onclick="openReg()" style="width:100%;margin-top:8px;padding:11px;border-color:#d4af3755;color:var(--ac2)">✦ تسجيل جديد</button>
 <div class="mu" style="margin-top:10px"><a href="#" onclick="adminLogin();return false" style="color:var(--mu)">دخول الإدارة</a></div>
 </div></div>
 
@@ -272,7 +267,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
 <div id="md" hidden onclick="if(event.target===this)closeM()"><div class="card" id="mc"></div></div>
 <div id="toast"></div>
 <script>
-const DEF_URL='https://script.google.com/macros/s/AKfycbzKch7TVQqu-0Hzm0UkIZK4g8de5NcfwcwcOJOZWgMPe1UZhsqFD0LOuyknIyGk4fkb/exec';
+const DEF_URL='https://script.google.com/macros/s/AKfycbwDJ0OrI2HothCp9ZPPTrXF469v3EwnPEUR040VC5yHufLCdbpEpq1yhTiKLPKXlDXV/exec';
 const DEF_PROXY='https://lucky-bush-a285.alfifiy705.workers.dev';
 const $=id=>document.getElementById(id),L=localStorage;
 const esc=t=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -283,6 +278,7 @@ const loadHls=()=>window.Hls?Promise.resolve():(hP||(hP=new Promise(r=>{const e=
 const loadTs=()=>window.mpegts?Promise.resolve():(tsP||(tsP=new Promise(r=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js';e.onload=()=>r();e.onerror=()=>{tsP=null;r()};document.head.appendChild(e)})));
 loadHls();
 const save=()=>{try{L.setItem('mq_data',JSON.stringify(S.d))}catch(e){}};
+try{if(L.getItem('mq_drive_base')!==DEF_URL){L.removeItem('mq_drive');L.removeItem('mq_data');L.removeItem('mq_sess');L.setItem('mq_drive_base',DEF_URL)}}catch(e){}
 let DRIVE=L.getItem('mq_drive')||DEF_URL;
 
 /* تحميل البيانات المدمجة فوراً قبل أي شيء لضمان العمل الفوري بدون انتظار السحابة */
@@ -305,6 +301,8 @@ async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncod
 const today=()=>new Date().toISOString().slice(0,10);
 const addMonths=(base,n)=>{const d=new Date((base||today())+'T00:00:00Z'),day=d.getUTCDate();d.setUTCMonth(d.getUTCMonth()+n);if(d.getUTCDate()!==day)d.setUTCDate(0);return d.toISOString().slice(0,10)};
 const expired=u=>!!u.expiresAt&&u.expiresAt<today();
+const TRIAL_DAYS=1;/* مدة التجربة بالأيام */
+const addDays=n=>{const d=new Date(today()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 
 /* ===== إدارة البروكسي الذكي للويب والشاشات ===== */
 const isHttpsPage=()=>location.protocol==='https:';
@@ -355,7 +353,7 @@ async function pull(quiet){
       if(S.admin&&Date.now()-(+L.getItem('mq_pushAt')||0)<15000){$('lst').textContent='متصل بالسحابة ✓';return true}
       if(rawText!==lastRaw){
         lastRaw=rawText;S._chg=true;
-        S.d={channels:j.channels,accessCodes:Array.isArray(j.accessCodes)?j.accessCodes:[],adminHash:j.adminHash||'',updatedAt:j.updatedAt||'',proxyUrl:j.proxyUrl||S.d.proxyUrl||DEF_PROXY,auto:j.auto||null};
+        S.d={channels:j.channels,accessCodes:Array.isArray(j.accessCodes)?j.accessCodes:[],adminHash:j.adminHash||'',updatedAt:j.updatedAt||'',proxyUrl:j.proxyUrl||S.d.proxyUrl||DEF_PROXY,auto:j.auto||null,wa:j.wa||''};
         save();inv();
       }
     }
@@ -382,29 +380,76 @@ async function push(silent){
   }
 }
 
-/* ===== لوحة الريموت لإدخال الرمز بسهولة على الشاشة ===== */
-function toggleTvPad(){
-  const pad=$('tvpad');
-  if(!pad.hidden){pad.hidden=true;return}
-  const keys=['1','2','3','4','5','6','7','8','9','0','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','⌫','مسح'];
-  pad.innerHTML=keys.map(k=>`<button type="button" onclick="tvKey('${k}')">${k}</button>`).join('');
-  pad.hidden=false;
-  const first=pad.querySelector('button');if(first)first.focus();
-}
-function tvKey(k){
-  const inp=$('code');
-  if(k==='مسح')inp.value='';
-  else if(k==='⌫')inp.value=inp.value.slice(0,-1);
-  else inp.value+=k;
-  $('lerr').hidden=true;
-}
-
 /* ===== الدخول ===== */
 function showErr(m){const am=$('aerr');if(am&&!$('md').hidden){am.textContent=m;am.hidden=false;am.classList.remove('shake');void am.offsetWidth;am.classList.add('shake');const b=$('abtn');if(b)b.disabled=false;return}const e=$('lerr');e.textContent=m;e.hidden=false;e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}
 async function doLogin(pw){
   const adm=typeof pw==='string',c=(adm?pw:$('code').value).trim();if(!c)return;
   const b=$('lbtn');b.disabled=true;b.textContent='جارٍ التحقق...';$('lerr').hidden=true;
   try{await tryLogin(c,adm)}finally{b.disabled=false;b.textContent='دخول'}
+}
+function openReg(){
+  rqBox(['تسجيل جديد',`<div class="mu" style="margin-bottom:6px">اكتب اسمك بأي شكل تريد، وسيظهر لك رمز الدخول بعد التسجيل مع فترة تجريبية.</div>
+  <input id="gn" placeholder="الاسم" autocomplete="off" maxlength="40"><input id="gc" placeholder="رقم الجوال / واتساب (اختياري)" dir="ltr" maxlength="40">
+  <div class="err" id="ge" hidden></div>
+  <button class="p" id="gb" style="width:100%;margin-top:6px;padding:12px" onclick="quickReg()">تسجيل</button>`]);
+}
+function genCode(ac){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for(let t=0;t<50;t++){
+    const b=new Uint8Array(8);crypto.getRandomValues(b);
+    const c=[...b].map(x=>A[x%A.length]).join('');
+    if(!ac.some(x=>String(x.code).toLowerCase()===c.toLowerCase()))return c;
+  }
+  return 'U'+uid().toUpperCase()+uid().toUpperCase();
+}
+async function quickReg(){
+  const n=$('gn').value.trim(),c=$('gc').value.trim(),e=$('ge');
+  const bad=m=>{e.textContent=m;e.hidden=false;$('gb').disabled=false;$('gb').textContent='تسجيل'};
+  if(n.length<2)return bad('اكتب اسمك (حرفان على الأقل)');
+  e.hidden=true;$('gb').disabled=true;$('gb').textContent='جارٍ التسجيل...';
+  const r=await presCall('x=1');
+  if(!r||!Array.isArray(r.channels))return bad('تعذر الاتصال بالسحابة، حاول لاحقاً');
+  const ac=Array.isArray(r.accessCodes)?r.accessCodes:[];
+  const dv=await getDevice();
+  if(ac.some(x=>(dv.did&&x.did===dv.did)||x.fp===dv.fp)){
+    LASTREG={n,c,code:'',note:'هذا الجهاز استخدم التجربة سابقاً'};
+    mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px">🔒</div><div style="font-weight:700;margin:6px 0">التجربة المجانية استُخدمت على هذا الجهاز</div>
+    <div class="mu">للحصول على اشتراك أو استرجاع رمزك تواصل مع الإدارة.</div>
+    <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="regWa()">📲 تواصل مع الإدارة عبر واتساب</button>
+    <button style="width:100%;margin-top:8px;padding:10px" onclick="closeM()">إغلاق</button></div>`);
+    return;
+  }
+  const code=genCode(ac);
+  ac.push({id:'k'+uid(),code,did:dv.did,fp:dv.fp,owner:n,contact:c,createdAt:Date.now(),accessType:'all',packages:['live','movie','series'],ps:1,trial:1,expiresAt:addDays(TRIAL_DAYS)});
+  S.d=Object.assign({},r,{accessCodes:ac,adminHash:r.adminHash||'',proxyUrl:r.proxyUrl||S.d.proxyUrl||DEF_PROXY});
+  await push(true);
+  $('code').value=code;LASTREG={n,c,code};
+  mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px;color:var(--ac)">✅</div><div style="font-weight:700;margin:6px 0">تم التسجيل بنجاح</div>
+  <div class="mu">رمز الدخول الخاص بك (احتفظ به):</div>
+  <div dir="ltr" style="font-size:26px;font-weight:700;letter-spacing:3px;color:var(--ac2);margin:8px 0;user-select:all">${esc(code)}</div>
+  <button style="width:100%;padding:10px" onclick="copyTxt('${esc(code)}')">نسخ الرمز</button>
+  <button style="width:100%;margin-top:8px;padding:11px;border-color:#25d36666;color:#25d366" onclick="regWa()">📲 إرسال الطلب للإدارة عبر واتساب</button>
+  <div class="mu" style="margin-top:8px">ادخل الآن بهذا الرمز وأكمل بيانات سيرفرك لتبدأ المشاهدة. لديك فترة تجريبية ${TRIAL_DAYS} يوم، وبعدها يفعّل المدير اشتراكك.</div>
+  <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="closeM();doLogin()">دخول الآن</button></div>`);
+}
+async function saveWA(){
+  const v=$('waNum').value.replace(/\D/g,'').replace(/^00/,'');
+  if(v.length<8||v.length>15)return toast('رقم غير صحيح، اكتبه مع رمز الدولة');
+  S.d.wa=v;await push(true);$('waNum').value=v;toast('تم حفظ رقم الواتساب ✓');
+}
+function approveSub(id){const x=S.d.accessCodes.find(u=>u.id===id);if(!x)return;delete x.pending;if(!x.src)x.ps=1;push();openAdmin()}
+function showExpired(u,out){
+  window._exp=u;const tr=!!u.trial;
+  mod(`<div style="text-align:center;padding:10px 0"><div style="font-size:42px">⏰</div>
+  <div style="font-weight:700;margin:6px 0">${tr?'انتهت الفترة التجريبية':'انتهى اشتراكك'}</div>
+  <div class="mu">${tr?'لمتابعة المشاهدة تواصل مع الإدارة لتفعيل اشتراكك.':'للتجديد تواصل مع الإدارة.'}</div>
+  <button class="p" style="width:100%;margin-top:10px;padding:12px" onclick="expWa()">📲 ${tr?'طلب تفعيل الاشتراك':'طلب التجديد'} عبر واتساب</button>
+  <button style="width:100%;margin-top:8px;padding:10px" onclick="${out?'logout()':'closeM()'}">إغلاق</button></div>`);
+}
+function expWa(){
+  const u=window._exp;if(!u)return;
+  const t=(u.trial?'طلب تفعيل اشتراك بعد انتهاء التجربة':'طلب تجديد اشتراك')+'\nالاسم: '+u.owner+'\nرمز الدخول: '+u.code;
+  window.open('https://wa.me/'+getWA()+'?text='+encodeURIComponent(t),'_blank');
 }
 async function tryLogin(c,viaAdmin){
   const find=()=>S.d.accessCodes.find(x=>x.role!=='admin'&&String(x.code).toLowerCase()===c.toLowerCase());
@@ -413,7 +458,8 @@ async function tryLogin(c,viaAdmin){
   if(!u&&!adm){ok=await pull(true);u=find();adm=!u&&await isAdm()}
   if(adm){S.admin=true;S.user={owner:'المدير'};L.setItem('mq_sess',JSON.stringify({a:await sha(c)}));enter();refresh();return}
   if(!u)return showErr(!ok?'تعذر الاتصال بالسحابة، تأكد من الإنترنت وأعد المحاولة':viaAdmin?'كلمة مرور الإدارة غير صحيحة':'رمز الدخول غير صحيح. تأكد منه وأعد المحاولة');
-  if(expired(u))return showErr('انتهت صلاحية اشتراكك بتاريخ '+u.expiresAt+'. تواصل مع المدير للتجديد');
+  if(u.pending)return showErr('حسابك بانتظار موافقة الإدارة');
+  if(expired(u))return showExpired(u,false);
   S.user=applyMy(u);L.setItem('mq_sess',JSON.stringify({c:u.code}));enter();refresh();
 }
 async function adminLogin(){
@@ -470,7 +516,7 @@ function sessUser(s){
 }
 async function restore(){
   const m=jget('mq_data',null);
-  if(m&&Array.isArray(m.channels))S.d={channels:m.channels,accessCodes:Array.isArray(m.accessCodes)?m.accessCodes:[],adminHash:m.adminHash||'',updatedAt:m.updatedAt||'',proxyUrl:m.proxyUrl||DEF_PROXY,auto:m.auto||null};
+  if(m&&Array.isArray(m.channels))S.d={channels:m.channels,accessCodes:Array.isArray(m.accessCodes)?m.accessCodes:[],adminHash:m.adminHash||'',updatedAt:m.updatedAt||'',proxyUrl:m.proxyUrl||DEF_PROXY,auto:m.auto||null,wa:m.wa||''};
   const s=jget('mq_sess',null);
   if(sessUser(s)){enter();refresh();return}
   await pull(true);if(sessUser(s))enter();
@@ -478,7 +524,7 @@ async function restore(){
 async function refresh(){
   const prev=S.d.updatedAt;S._chg=false;const ok=await pull(true);if(!ok)return;
   if(!S.admin&&S.user&&S.user.code){const u=S.d.accessCodes.find(x=>x.code===S.user.code);
-    if(!u||expired(u)){toast('انتهى الاشتراك أو أُلغي');setTimeout(logout,1500);return}S.user=applyMy(u);renderUser();if(srcKey(S.user)!==IND.k){toast('تم تحديث إعدادات حسابك');setTimeout(()=>location.reload(),1200);return}}
+    if(u&&expired(u)){showExpired(u,true);return}if(!u){toast('انتهى الاشتراك أو أُلغي');setTimeout(logout,1500);return}S.user=applyMy(u);renderUser();if(srcKey(S.user)!==IND.k){toast('تم تحديث إعدادات حسابك');setTimeout(()=>location.reload(),1200);return}}
   if(S.d.updatedAt!==prev||S._chg){inv();const p=pkgs();if(S.typ!=='fav'&&!p.includes(S.typ))S.typ=p[0];renderTabs();renderCats();renderList()}
 }
 
@@ -762,13 +808,22 @@ function closeM(){const w=!$('md').hidden;$('md').hidden=true;if(w&&S.admin&&!$(
 
 /* ===== المتصلون الآن (Presence) + إحصائيات الإدارة ===== */
 const CID=(()=>{let v=L.getItem('mq_cid');if(!v){v=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);L.setItem('mq_cid',v)}return v})();
+let PERR='',PERRT='';
 async function presCall(q){
   const u=DRIVE+(DRIVE.includes('?')?'&':'?')+q+'&_t='+Date.now(),px=getProxy();
-  const go=async url=>{const r=await fetchWithTimeout(url,{cache:'no-store',credentials:'omit'},6000);if(!r.ok)throw 0;return JSON.parse(await r.text())};
+  PERR='';PERRT='';
+  const go=async url=>{
+    let r;try{r=await fetchWithTimeout(url,{cache:'no-store',credentials:'omit'},15000)}catch(e){PERR='net';throw 0}
+    const t=await r.text();
+    if(!r.ok){PERR='http';PERRT='HTTP '+r.status;throw 0}
+    try{return JSON.parse(t)}catch(e){PERR='html';PERRT=t.replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').replace(/\/\/#.*$/,'').trim().slice(0,140);throw 0}
+  };
   try{return await go(u)}catch(e){}
+  if(PERR==='html')return null;
   if(px){try{return await go(wrapProxy(px,u))}catch(e){}}
   return null;
 }
+const perrMsg=()=>/sign.?in/i.test(PERRT)?'رابط Apps Script يطلب تسجيل دخول جوجل. اجعل "تنفيذ بصفتي" = أنا و"من لديه حق الوصول" = أي شخص، ثم انشر إصداراً جديداً':PERR==='html'?'كود Apps Script به خطأ أو يحتاج صلاحيات: افتحه في المحرر ونفّذ أي دالة مرة واحدة ووافق على الصلاحيات، ثم انشر إصداراً جديداً':PERR==='http'?'السيرفر رفض الطلب، تأكد أن النشر "لأي شخص"':'تعذر الوصول للسحابة، تأكد من الإنترنت وأعد المحاولة';
 function presPing(){
   if(!$('app')||$('app').hidden||document.hidden||!S.user)return;
   const n=S.admin?'المدير':(S.user.owner||'مشترك');
@@ -799,50 +854,26 @@ async function presLoad(){
 function startPres(){clearInterval(_pt);PRES={ok:null,list:[]};presLoad();_pt=setInterval(presLoad,20000)}
 
 /* ===== طلب اشتراك جديد + إعداد المصدر الخاص ===== */
-const RQK='mq_rq',RQA='mq_rqa';
-const rqQ=o=>Object.entries(o).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
 const applyMy=u=>{const m=jget('mq_mysrc',null);return u&&u.ps&&!u.src&&m&&m.code===u.code?{...u,src:m.src}:u};
 let _rqt=null;
 function rqBox(h){mod('<div class="row" style="justify-content:space-between;margin:0"><h3 style="margin:0">'+h[0]+'</h3><button onclick="clearTimeout(_rqt);closeM()">✕</button></div><div class="orn"></div>'+h[1])}
-function openReq(){
-  clearTimeout(_rqt);
-  const st=jget(RQK,null);
-  if(st)return rqWait(st);
-  rqBox(['طلب اشتراك جديد',`<div class="mu" style="margin-bottom:6px">أدخل بياناتك وسيصل الطلب للإدارة. بعد الموافقة تفتح لك صفحة لإدخال بيانات سيرفرك الخاص.</div>
-  <input id="rqn" placeholder="الاسم" maxlength="40"><input id="rqc" placeholder="رقم الجوال / واتساب (اختياري)" dir="ltr" maxlength="40">
-  <div class="err" id="rqe" hidden></div>
-  <button class="p" id="rqb" style="width:100%;margin-top:6px;padding:12px" onclick="rqSend()">إرسال الطلب</button>`]);
+const ADMIN_WA='966503062849';
+const getWA=()=>String((S.d&&S.d.wa)||ADMIN_WA).replace(/\D/g,'');
+let LASTREG=null;
+async function getDevice(){
+  let did='';try{did=L.getItem('mq_did')||'';if(!did){const b=new Uint8Array(12);crypto.getRandomValues(b);did=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');L.setItem('mq_did',did)}}catch(e){}
+  let cv='',gl='';
+  try{const c=document.createElement('canvas');c.width=200;c.height=40;const x=c.getContext('2d');x.textBaseline='top';x.font='16px Arial';x.fillStyle='#f60';x.fillRect(10,5,80,20);x.fillStyle='#069';x.fillText('A12 مقام 123',4,12);cv=c.toDataURL().slice(-80)}catch(e){}
+  try{const g=document.createElement('canvas').getContext('webgl'),d=g&&g.getExtension('WEBGL_debug_renderer_info');gl=d?String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)):''}catch(e){}
+  const n=navigator,sc=screen;
+  let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
+  const fp=await sha([n.userAgent,n.platform,n.language,sc.width+'x'+sc.height+'x'+sc.colorDepth,devicePixelRatio,tz,n.hardwareConcurrency,n.deviceMemory,n.maxTouchPoints,cv,gl].join('|'));
+  return {did,fp};
 }
-async function rqSend(){
-  const n=$('rqn').value.trim(),c=$('rqc').value.trim(),e=$('rqe');
-  if(n.length<2){e.textContent='اكتب اسمك';e.hidden=false;return}
-  const id=Math.random().toString(36).slice(2,8).toUpperCase()+Date.now().toString(36).slice(-3).toUpperCase();
-  $('rqb').disabled=true;$('rqb').textContent='جارٍ الإرسال...';
-  const r=await presCall('act=rq_new&'+rqQ({id,n,c}));
-  if(!r||!r.ok){e.textContent=r?'تعذر إرسال الطلب':'تعذر الاتصال. تأكد أن الإدارة حدّثت كود Apps Script';e.hidden=false;$('rqb').disabled=false;$('rqb').textContent='إرسال الطلب';return}
-  const st={id,n};L.setItem(RQK,JSON.stringify(st));rqWait(st);
-}
-function rqWait(st){
-  rqBox(['حالة طلبك',`<div id="rqw" style="text-align:center;padding:10px 0">
-  <div style="font-size:42px;color:var(--ac)" id="rqi">⏳</div>
-  <div id="rqm" style="font-weight:700;margin:6px 0">طلبك قيد المراجعة من الإدارة</div>
-  <div class="mu">الاسم: ${esc(st.n)} • رقم الطلب: <b dir="ltr">${esc(st.id)}</b></div>
-  <div class="mu" style="margin-top:6px">اترك هذه الصفحة مفتوحة، أو ارجع لاحقاً وستجد حالة طلبك هنا.</div>
-  <div class="row" style="justify-content:center"><button onclick="rqCheck()">تحديث الحالة</button><button class="d" onclick="rqCancel()">إلغاء الطلب</button></div></div>`]);
-  rqCheck();
-}
-function rqCancel(){clearTimeout(_rqt);L.removeItem(RQK);closeM()}
-async function rqCheck(){
-  clearTimeout(_rqt);const st=jget(RQK,null);if(!st||!$('rqw'))return;
-  const r=await presCall('act=rq_stat&id='+encodeURIComponent(st.id));
-  if(!$('rqw'))return;
-  if(r&&r.s==='a'&&r.code){
-    L.removeItem(RQK);L.setItem(RQA,JSON.stringify({id:st.id,code:r.code}));
-    $('rqi').textContent='✅';$('rqm').textContent='تمت الموافقة! جارٍ إدخالك...';
-    setTimeout(()=>{closeM();$('code').value=r.code;doLogin()},900);return}
-  if(r&&r.s==='r'){L.removeItem(RQK);$('rqi').textContent='✕';$('rqm').textContent='نعتذر، لم تتم الموافقة على طلبك. تواصل مع الإدارة.';return}
-  if(r&&r.s==='x'){L.removeItem(RQK);$('rqi').textContent='؟';$('rqm').textContent='لم يعد الطلب موجوداً. يمكنك إرسال طلب جديد.';return}
-  _rqt=setTimeout(rqCheck,6000);
+function regWa(){
+  if(!LASTREG)return;
+  const t='طلب اشتراك جديد\nالاسم: '+LASTREG.n+(LASTREG.code?'\nرمز الدخول: '+LASTREG.code:'')+(LASTREG.c?'\nالجوال: '+LASTREG.c:'')+(LASTREG.note?'\nملاحظة: '+LASTREG.note:'');
+  window.open('https://wa.me/'+getWA()+'?text='+encodeURIComponent(t),'_blank');
 }
 /* صفحة إعداد بيانات المشترك */
 let _sf=false;
@@ -866,65 +897,64 @@ async function srcSave(){
     if(!ok){st.textContent='تعذر التحقق من البيانات. راجعها، أو اضغط حفظ مرة أخرى للحفظ بدون تحقق.';$('rsb').textContent='حفظ بدون تحقق';_sf=true;return}
   }
   const code=S.user.code;
+  $('rsb').disabled=true;st.textContent='جارٍ الحفظ...';
+  const r=await presCall('x=1'),a=r&&Array.isArray(r.accessCodes)?r.accessCodes.find(y=>y.code===code):null;
+  if(!a){$('rsb').disabled=false;st.textContent='تعذر الحفظ في السحابة، حاول مجدداً';return}
+  a.src=x;delete a.ps;
+  S.d=Object.assign({},r,{adminHash:r.adminHash||'',proxyUrl:r.proxyUrl||S.d.proxyUrl||DEF_PROXY});
+  await push(true);
   L.setItem('mq_mysrc',JSON.stringify({code,src:x}));
-  presCall('act=rq_src&'+rqQ({code,h:x.h,u:x.u,p:x.p}));
-  S.user=applyMy(S.user);closeM();toast('تم الحفظ ✓ جارٍ تحميل قنواتك');setTimeout(()=>location.reload(),900);
+  S.user={...S.user,src:x};delete S.user.ps;
+  closeM();toast('تم الحفظ ✓ جارٍ تحميل قنواتك');setTimeout(()=>location.reload(),900);
 }
 /* جهة الإدارة */
-let RQL=[],_rqn=-1;
-async function rqFetch(){
-  if(!S.d.adminHash)return null;
-  const r=await presCall('act=rq_list&hh='+encodeURIComponent(S.d.adminHash));
-  if(!r||!r.ok)return null;RQL=r.l||[];
+let _rqn=-1;
+async function rqSync(){
+  const r=await presCall('x=1');
+  if(!r||!Array.isArray(r.accessCodes))return null;
   let ch=false;
-  for(const q of RQL){
-    if(q.s==='a'&&q.src){
-      const u=S.d.accessCodes.find(x=>x.code===q.code);
-      if(u){if(!u.src){u.src={h:xnorm(q.src.h),u:q.src.u,p:q.src.p};delete u.ps;ch=true}
-        presCall('act=rq_set&'+rqQ({hh:S.d.adminHash,id:q.id,s:'d'}))}
-      else presCall('act=rq_del&'+rqQ({hh:S.d.adminHash,id:q.id}));
-    }
+  for(const c of r.accessCodes){
+    const m=S.d.accessCodes.find(x=>x.id===c.id);
+    if(!m&&(c.pending||c.trial)){S.d.accessCodes.push(c);ch=true}
+    else if(m&&!m.src&&c.src){m.src=c.src;delete m.ps;ch=true}
   }
-  if(ch){await push(true);toast('وصلت بيانات مشترك جديد وتم تفعيلها ✓')}
-  return RQL;
+  if(ch)await push(true);
+  return true;
 }
-const rqPend=()=>RQL.filter(q=>q.s==='p');
+const rqPend=()=>S.d.accessCodes.filter(x=>x.pending||x.trial);
 function rqHTML(){
-  const l=RQL.filter(q=>q.s!=='d');
-  if(!l.length)return '<div class="mu">لا توجد طلبات.</div>';
-  return l.sort((a,b)=>b.t-a.t).map(q=>{
-    const dt=new Date(q.t).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'});
-    const head=`<div><b>${esc(q.n)}</b> <span class="mu" dir="ltr">${esc(q.c||'')}</span><div class="mu">${esc(dt)}</div></div>`;
-    if(q.s==='p')return `<div class="rqi">${head}<div class="row" style="margin:6px 0 0"><select id="rd${esc(q.id)}" style="flex:1;min-width:110px"><option value="1">شهر واحد</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12">سنة</option><option value="">مفتوح</option></select><button class="p" onclick="rqApprove('${esc(q.id)}')">قبول</button><button class="d" onclick="rqReject('${esc(q.id)}')">رفض</button></div></div>`;
-    const lb=q.s==='a'?'<span class="pill adm">قُبل • بانتظار بيانات السيرفر</span>':'<span class="pill">مرفوض</span>';
-    return `<div class="rqi">${head}<div class="row" style="margin:6px 0 0">${lb}<button onclick="rqDel('${esc(q.id)}')">حذف</button></div></div>`}).join('');
+  const pend=rqPend(),wait=S.d.accessCodes.filter(x=>!x.pending&&!x.trial&&x.ps&&!x.src&&x.role!=='admin');
+  if(!pend.length&&!wait.length)return '<div class="mu">لا توجد طلبات.</div>';
+  const ph=pend.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(q=>{
+    const dt=q.createdAt?new Date(q.createdAt).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'}):'';
+    const id=esc(q.id);
+    return `<div class="rqi"><div><b>${esc(q.owner)}</b> <span class="mu" dir="ltr">${esc(q.code)} ${esc(q.contact||'')}</span><div class="mu">${q.trial?'🧪 تجريبي — ينتهي '+esc(q.expiresAt):''} ${esc(dt)}</div></div><div class="row" style="margin:6px 0 0"><select id="rd${id}" style="flex:1;min-width:110px"><option value="1">شهر واحد</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12">سنة</option><option value="">مفتوح</option></select><button class="p" onclick="rqApprove('${id}')">تفعيل اشتراك</button><button class="d" onclick="rqReject('${id}')">حذف</button></div></div>`}).join('');
+  const wh=wait.map(q=>`<div class="rqi"><div><b dir="ltr">${esc(q.username||q.owner)}</b></div><div class="row" style="margin:6px 0 0"><span class="pill adm">قُبل • بانتظار بيانات السيرفر</span></div></div>`).join('');
+  return ph+wh;
 }
 async function rqLoad(){
   const b=$('rqbox');if(!b)return;
-  const r=await rqFetch();
+  const r=await rqSync();
   if(!$('rqbox'))return;
-  if(r===null)b.innerHTML='<div class="mu">تعذر قراءة الطلبات. حدّث كود Apps Script وأعد النشر كإصدار جديد.</div>';
-  else{b.innerHTML=rqHTML();const n=rqPend().length;const s=$('rqsum');if(s)s.textContent='طلبات الاشتراك'+(n?' ('+n+' جديد)':'')}
+  if(r===null)b.innerHTML='<div class="mu">تعذر قراءة الطلبات: '+perrMsg()+'</div>';
+  else{b.innerHTML=rqHTML();const n=rqPend().length;const s=$('rqsum');if(s)s.textContent='طلبات الاشتراك'+(n?' ('+n+' تجريبي)':'')}
 }
 async function rqApprove(id){
-  const q=RQL.find(x=>x.id===id);if(!q)return;
-  const d=+$('rd'+id).value,code=uid().toUpperCase()+uid().slice(0,2).toUpperCase();
-  S.d.accessCodes.push({id:'k'+uid(),code,owner:q.n,contact:q.c||'',accessType:'all',packages:['live','movie','series'],ps:1,expiresAt:d?addMonths(today(),d):''});
-  await push(true);
-  await presCall('act=rq_set&'+rqQ({hh:S.d.adminHash,id,s:'a',code}));
-  toast('تمت الموافقة ✓');rqLoad();
+  const u=S.d.accessCodes.find(x=>x.id===id);if(!u)return;
+  const d=+$('rd'+id).value;
+  delete u.pending;delete u.trial;if(!u.src)u.ps=1;u.expiresAt=d?addMonths(today(),d):'';
+  await push(true);toast('تم تفعيل الاشتراك ✓');rqLoad();
 }
-async function rqReject(id){await presCall('act=rq_set&'+rqQ({hh:S.d.adminHash,id,s:'r'}));rqLoad()}
-async function rqDel(id){await presCall('act=rq_del&'+rqQ({hh:S.d.adminHash,id}));rqLoad()}
+async function rqReject(id){S.d.accessCodes=S.d.accessCodes.filter(x=>x.id!==id);await push(true);rqLoad()}
 async function rqBg(){
   if(!S.admin||$('app').hidden||document.hidden)return;
-  const r=await rqFetch();if(r===null)return;
+  const r=await rqSync();if(r===null)return;
   const n=rqPend().length;
-  if(_rqn>=0&&n>_rqn)toast('🔔 طلب اشتراك جديد ('+n+')');
+  if(_rqn>=0&&n>_rqn)toast('🔔 مسجّل جديد (تجريبي)');
   _rqn=n;const b=$('adm');if(b)b.textContent='⚙ الإدارة'+(n?' ('+n+')':'');
 }
 setInterval(rqBg,45000);setTimeout(rqBg,6000);
-(function(){const st=jget(RQK,null);if(st)setTimeout(()=>{const b=$('rqbtn');if(b)b.textContent='⏳ حالة طلبك'},0)})();
+
 
 const SCRIPT=`function J(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}
 function adm(h){var f=DriveApp.getFilesByName("maqam_db.json");if(!f.hasNext()||!h)return false;try{return JSON.parse(f.next().getBlob().getDataAsString()).adminHash===h}catch(x){return false}}
@@ -976,13 +1006,17 @@ function openAdmin(){
   <details><summary>استيراد من سيرفر (Xtream — مع حفظ تلقائي)</summary>
    <input id="xh" placeholder="الهوست مثل http://example.com:8080" dir="ltr"><input id="xu" placeholder="اسم المستخدم" dir="ltr" autocomplete="off"><input id="xp" placeholder="كلمة المرور" dir="ltr" autocomplete="off">
    <button class="p" onclick="xtFetch()">جلب الأقسام</button><div class="mu" id="xs" style="margin-top:6px"></div><div id="xtc"></div><div id="xauto">${autoHTML()}</div></details>
+  <details><summary>رقم واتساب الإدارة</summary>
+   <div class="mu">يصل إليه طلب التسجيل والتفعيل والتجديد (مع رمز الدولة بدون + مثل 966503062849)</div>
+   <input id="waNum" value="${esc(getWA())}" dir="ltr" inputmode="numeric" placeholder="966XXXXXXXXX">
+   <button class="p" onclick="saveWA()">حفظ الرقم</button></details>
   <details ontoggle="if(this.open)rqLoad()"><summary id="rqsum">طلبات الاشتراك</summary><div id="rqbox" class="mu">جارٍ التحميل…</div></details>
   <details><summary>المشتركون (${S.d.accessCodes.filter(x=>x.role!=='admin').length})</summary>
    <input id="so" placeholder="اسم المشترك"><div class="mu">نوع الاشتراك</div><select id="sd"><option value="">مفتوح (بدون انتهاء)</option><option value="1">شهر واحد</option><option value="3">3 أشهر</option><option value="6">6 أشهر</option><option value="12">سنة</option></select>
    <div class="mu">الباقات:</div><div class="row" style="margin:2px 0">${pkBoxes('apk',['live','movie','series'])}</div>
    ${srcHTML('s',null)}
    <button class="p" onclick="addSub()">إنشاء رمز</button>
-   ${S.d.accessCodes.filter(x=>x.role!=='admin').map(u=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span dir="ltr">${esc(u.code)}</span><span class="mu">${esc(u.owner)} ${u.expiresAt?'• ينتهي '+u.expiresAt:'• مفتوح'} • ${esc(pkL(u))}${u.src?' • سيرفر مستقل':''}${u.accessType==='custom'?' • مخصص':''}${expired(u)?' • منتهي':''}</span><span><button onclick="editSub('${esc(u.id)}')">تعديل</button> <button onclick="copyTxt('${esc(u.code)}')">نسخ</button> <button class="d" onclick="delSub('${esc(u.id)}')">حذف</button></span></div>`).join('')}</details>
+   ${S.d.accessCodes.filter(x=>x.role!=='admin').map(u=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span dir="ltr">${esc(u.code)}</span><span class="mu">${u.pending?'⏳ بانتظار الموافقة • ':''}${u.trial?'🧪 تجريبي • ':''}${esc(u.owner)} ${u.expiresAt?'• ينتهي '+u.expiresAt:'• مفتوح'} • ${esc(pkL(u))}${u.src?' • سيرفر مستقل':''}${u.accessType==='custom'?' • مخصص':''}${expired(u)?' • منتهي':''}</span><span>${u.pending?`<button class="p" onclick="approveSub('${esc(u.id)}')">موافقة</button> `:''}<button onclick="editSub('${esc(u.id)}')">تعديل</button> <button onclick="copyTxt('${esc(u.code)}')">نسخ</button> <button class="d" onclick="delSub('${esc(u.id)}')">حذف</button></span></div>`).join('')}</details>
   <details><summary>الإعدادات والبروكسي وحفظ التطبيق</summary>
    <div class="mu">رابط بروكسي البث (Cloudflare Worker لتشغيل قنوات HTTP على الويب)</div>
    <input id="pxu" value="${esc(getProxy())}" placeholder="https://your-worker.workers.dev" dir="ltr">
