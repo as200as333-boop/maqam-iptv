@@ -95,6 +95,7 @@ label.k{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;curs
 #big svg{width:34px;height:34px}
 #ctl{position:absolute;inset-inline:0;bottom:0;padding:28px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000e);z-index:6;direction:ltr;transition:opacity .25s;color:#fff}
 #ctl .cr{display:flex;align-items:center;gap:3px}
+#bbk,#bfw{letter-spacing:-.5px}
 #ctl button{background:none;border:0;border-radius:8px;padding:6px 8px;color:#fff;display:flex;align-items:center;justify-content:center;min-width:34px;font-size:13px;font-weight:700}
 #ctl button:hover,#ctl button:focus-visible{background:#fff2}
 #ctl button svg,#big svg{fill:currentColor;width:23px;height:23px}
@@ -225,86 +226,89 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
 
 #ctl input[type=range]{min-height:0!important;padding:0;border:0;box-shadow:none}
 /* ===== الشاشات: المشغل يمين + قائمة القنوات يسار (أضيق) + السابقة/التالية تحت المشغل =====
-   يعمل بالعرض (900px فأكثر) أو بالوضع الأفقي، فلا يعتمد على orientation وحدها */
-@media (min-width:900px),(orientation:landscape) and (min-width:640px){
-  html,body{height:100%}
-  body{overflow:hidden;padding:1.2vh 1.5vw;padding:max(1.2vh,env(safe-area-inset-top)) max(1.5vw,env(safe-area-inset-right)) max(1.2vh,env(safe-area-inset-bottom)) max(1.5vw,env(safe-area-inset-left))}
-  #app:not([hidden]){height:100%}
-  /* الصفحة rtl: العمود الأول (المشغل) يظهر يمين، والثاني (القائمة) يسار */
-  #app .box{
-    max-width:none;height:100%;padding:0;margin:0;
-    display:grid;gap:8px 16px;
-    grid-template-columns:minmax(0,1fr) minmax(250px,27%);
-    grid-template-rows:auto auto minmax(0,1fr);
-    grid-template-areas:"ub ub" "hd hd" "pc lc";
-  }
-  #ubar{grid-area:ub;margin:0;padding:5px 12px}
-  header{grid-area:hd;position:static;margin:0;padding:4px 0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-
-  /* عمود المشغل: المشغل ثم أزرار السابقة/التالية تحته */
-  #pcol{grid-area:pc;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;--pw:calc((100vh - 175px) * 16 / 9)}
-  #pcol>.row{margin:10px 0 0;gap:8px;flex-wrap:nowrap}
-  #pcol>.row button{flex:1;padding:11px 8px;white-space:nowrap}
-  #pcol>.row button[onclick^="step"]{flex:1.4;font-weight:700}
-  #pw:not(.fs),#pcol>.row{width:100%;max-width:var(--pw)}
-  #pw:not(.fs){max-height:none;margin:0;aspect-ratio:16/9}
-
-  /* عمود القنوات: تبويبات + أقسام + قائمة قابلة للتمرير */
-  #lcol{grid-area:lc;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
-  #tabs,#cats{margin:0;flex:none}
-  #list{margin:0!important;display:block!important;flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px;
-        overscroll-behavior:contain;scroll-padding:12px;-webkit-overflow-scrolling:touch}
-  #list .ch{margin-bottom:4px}
-  #sync{margin:0!important;font-size:11px;flex:none}
-  #mnu{max-height:55%}
+   يُفعَّل بكلاس html.wide الذي تضعه الجافاسكربت (انظر detectLayout) فلا يعتمد على media queries */
+html.wide,html.wide body{height:var(--H,100%)}
+html.wide body{overflow:hidden;padding:1.2vh 1.5vw}
+html.wide #app:not([hidden]){height:100%}
+/* الصفحة rtl: العمود الأول (المشغل) يمين، والثاني (القائمة) يسار */
+html.wide #app .box{
+  max-width:none;height:100%;padding:0;margin:0;
+  display:grid;gap:8px 16px;
+  grid-template-columns:minmax(0,1fr) minmax(250px,27%);
+  grid-template-rows:auto auto minmax(0,1fr);
+  grid-template-areas:"ub ub" "hd hd" "pc lc";
 }
-@supports (height:100dvh){
-  @media (min-width:900px),(orientation:landscape) and (min-width:640px){
-    #pcol{--pw:calc((100dvh - 175px) * 16 / 9)}
-  }
-}
+html.wide #ubar{grid-area:ub;margin:0;padding:5px 12px}
+html.wide header{grid-area:hd;position:static;margin:0;padding:4px 0;border:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* عمود المشغل: المشغل ثم أزرار السابقة/التالية تحته */
+html.wide #pcol{grid-area:pc;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;--pw:calc((var(--H,100vh) - 175px) * 16 / 9)}
+html.wide #pcol>.row{margin:10px 0 0;gap:8px;flex-wrap:nowrap}
+html.wide #pcol>.row button{flex:1;padding:11px 8px;white-space:nowrap}
+html.wide #pcol>.row button[onclick^="step"]{flex:1.4;font-weight:700}
+html.wide #pw:not(.fs),html.wide #pcol>.row{width:100%;max-width:var(--pw)}
+html.wide #pw:not(.fs){max-height:none;margin:0;aspect-ratio:16/9}
+
+/* عمود القنوات: تبويبات + أقسام + قائمة قابلة للتمرير */
+html.wide #lcol{grid-area:lc;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+html.wide #tabs,html.wide #cats{margin:0;flex:none}
+html.wide #tabs{flex-wrap:wrap;overflow:visible;padding:2px}
+html.wide #tabs button{flex:1 1 auto;padding:8px 6px;white-space:normal}
+html.wide #list{margin:0!important;display:block!important;flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px;
+      overscroll-behavior:contain;scroll-padding:12px;-webkit-overflow-scrolling:touch}
+html.wide #list .ch{margin-bottom:4px}
+html.wide #sync{margin:0!important;font-size:11px;flex:none}
+html.wide #mnu{max-height:55%}
 /* جوال أفقي (ارتفاع صغير) */
-@media (orientation:landscape) and (max-height:480px) and (min-width:640px){
-  body{font-size:14px}
-  #ubar{display:none}
-  .wm{font-size:18px}.mk{width:26px;height:29px}
-  #app .box{gap:4px 10px;grid-template-columns:minmax(0,1fr) minmax(220px,32%)}
-  #pcol{--pw:calc((100vh - 112px) * 16 / 9)}
-  #pcol>.row{margin-top:6px}
-  #pcol>.row button{padding:6px 8px}
-  button,input{min-height:36px}
-  .ch{min-height:46px;padding:5px 8px}
-  .ch img{width:34px!important;height:34px!important}
-  #pullb{display:none}
-}
-@supports (height:100dvh){
-  @media (orientation:landscape) and (max-height:480px) and (min-width:640px){
-    #pcol{--pw:calc((100dvh - 112px) * 16 / 9)}
-  }
-}
-/* تلفاز / بوكس: قائمة أوسع وخط أكبر لسهولة القراءة من بعيد */
-@media (min-width:1280px) and (min-height:600px){
-  #app .box{grid-template-columns:minmax(0,1fr) minmax(340px,27%);gap:10px 22px}
-  #pcol{--pw:calc((100vh - 195px) * 16 / 9)}
-  .ch{min-height:68px}
-  .ch img{width:48px!important;height:48px!important}
-  .ch .n div{font-size:1.05rem}
-}
-@supports (height:100dvh){
-  @media (min-width:1280px) and (min-height:600px){
-    #pcol{--pw:calc((100dvh - 195px) * 16 / 9)}
-  }
-}
-@media (min-width:1900px){
-  html{font-size:20px}
-}
+html.wide.short body{font-size:14px}
+html.wide.short #ubar{display:none}
+html.wide.short .wm{font-size:18px}
+html.wide.short .mk{width:26px;height:29px}
+html.wide.short #app .box{gap:4px 10px;grid-template-columns:minmax(0,1fr) minmax(220px,32%)}
+html.wide.short #pcol{--pw:calc((var(--H,100vh) - 112px) * 16 / 9)}
+html.wide.short #pcol>.row{margin-top:6px}
+html.wide.short #pcol>.row button{padding:6px 8px}
+html.wide.short button,html.wide.short input{min-height:36px}
+html.wide.short .ch{min-height:46px;padding:5px 8px}
+html.wide.short .ch img{width:34px!important;height:34px!important}
+html.wide.short #pullb{display:none}
+/* تلفاز / بوكس: قائمة أوسع وخط أكبر */
+html.wide.tv #app .box{grid-template-columns:minmax(0,1fr) minmax(340px,27%);gap:10px 22px}
+html.wide.tv #pcol{--pw:calc((var(--H,100vh) - 195px) * 16 / 9)}
+html.wide.tv .ch{min-height:68px}
+html.wide.tv .ch img{width:48px!important;height:48px!important}
+html.wide.tv .ch .n div{font-size:1.05rem}
+@media (min-width:1900px){html{font-size:20px}}
 
 /* ===== التحكم بالريموت (D-pad) ===== */
 #pw:focus-visible{outline:4px solid var(--ac2);outline-offset:3px}
 #pw.fs:focus-visible{outline-offset:-6px}
 #ctl button:focus-visible,#bar button:focus-visible,#mnu button:focus-visible,#big:focus-visible{background:#d4af37;color:#1a1300;outline:3px solid #fff;outline-offset:1px;transform:scale(1.08)}
 #ctl input[type=range]:focus-visible{outline:3px solid var(--ac2);outline-offset:4px}
-</style></head><body>
+</style><script>
+/* يقرر التخطيط الجانبي (مشغل يمين + قائمة يسار) من قياس الشاشة نفسها، حتى لو كذبت media queries أو كانت الصفحة داخل إطار */
+(function(){
+  var d=document.documentElement;
+  function detectLayout(){
+    var w=window.innerWidth||d.clientWidth,h=window.innerHeight||d.clientHeight,
+        sw=(screen&&screen.width)||w,sh=(screen&&screen.height)||h,
+        so=(screen.orientation&&screen.orientation.type)||'',
+        land=w>h||sw>sh||/landscape/.test(so);
+    var H=Math.min(h,sh);                       /* لا نثق بارتفاع إطار طويل جدًا */
+    var wide=w>=900||(land&&w>=560);
+    var short=wide&&Math.min(H,w)<=480;
+    var tv=wide&&w>=1280&&H>=600;
+    d.classList.toggle('wide',wide);d.classList.toggle('short',short);d.classList.toggle('tv',tv);
+    d.style.setProperty('--H',H+'px');
+  }
+  detectLayout();
+  window.addEventListener('resize',detectLayout);
+  window.addEventListener('orientationchange',function(){setTimeout(detectLayout,150)});
+  try{screen.orientation.addEventListener('change',function(){setTimeout(detectLayout,150)})}catch(e){}
+  window.detectLayout=detectLayout;
+})();
+</script>
+</head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dd8e"/><stop offset=".55" stop-color="#c9a24b"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
 <mask id="cm"><rect x="0" y="0" width="120" height="130" fill="#fff"/><circle cx="67" cy="69" r="15" fill="#000"/></mask>
@@ -333,7 +337,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.ch:focus-visible{
 <div id="pcol"><div id="pw"><video id="v" playsinline webkit-playsinline preload="auto"></video><div id="gl"></div><div id="dim"></div><div id="spin" hidden></div><div id="ind" hidden></div>
 <button id="big" hidden aria-label="تشغيل"></button>
 <div id="ctl"><input id="sk" type="range" min="0" max="1000" value="0" step="1" aria-label="التقدم">
-<div class="cr"><button id="bpv" hidden aria-label="الحلقة السابقة"></button><button id="bp" aria-label="تشغيل / إيقاف"></button><button id="bnx" hidden aria-label="الحلقة التالية"></button><button id="bm" aria-label="كتم"></button><input id="vl" type="range" min="0" max="100" value="100" aria-label="الصوت">
+<div class="cr"><button id="bpv" hidden aria-label="الحلقة السابقة"></button><button id="bbk" hidden aria-label="رجوع 10 ثوانٍ" title="رجوع 10 ثوانٍ">«10</button><button id="bp" aria-label="تشغيل / إيقاف"></button><button id="bfw" hidden aria-label="تقديم 10 ثوانٍ" title="تقديم 10 ثوانٍ">10»</button><button id="bnx" hidden aria-label="الحلقة التالية"></button><button id="bm" aria-label="كتم"></button><input id="vl" type="range" min="0" max="100" value="100" aria-label="الصوت">
 <span id="tm">0:00</span><span id="lv" hidden title="اضغط للقفز لأحدث لحظة في البث">مباشر</span><span class="sp"></span>
 <button id="bch" aria-label="القنوات" title="قائمة القنوات السريعة">☰</button>
 <button id="barat" aria-label="أبعاد الشاشة" title="تغيير أبعاد العرض">⊞</button>
@@ -1563,7 +1567,7 @@ function sync(){
     lv.classList.toggle('behind',lag>8);
     lv.textContent=lag>8?'مباشر (−'+(lag|0)+'ث)':'مباشر';
   }
-  $('sk').style.visibility=live?'hidden':'visible';$('bs').hidden=live;$('bs').textContent=(v.playbackRate||1)+'×';
+  $('sk').style.visibility=live?'hidden':'visible';$('bbk').hidden=$('bfw').hidden=live;$('bs').hidden=live;$('bs').textContent=(v.playbackRate||1)+'×';
 }
 function prog(){
   if(isLive()){sync();return}
@@ -1613,6 +1617,7 @@ function reset(){lvls=[];lvl=-1;$('bq').hidden=true;closeMenu()}
 $('bp').onclick=$('big').onclick=e=>{e.stopPropagation();toggle()};
 $('bnx').innerHTML=ic('nx');$('bpv').innerHTML=ic('pv');
 $('bnx').onclick=e=>{e.stopPropagation();step(1)};$('bpv').onclick=e=>{e.stopPropagation();step(-1)};
+$('bbk').onclick=e=>{e.stopPropagation();seek(-10);ui(true)};$('bfw').onclick=e=>{e.stopPropagation();seek(10);ui(true)};
 $('bm').onclick=e=>{e.stopPropagation();v.muted=!v.muted;if(!v.muted&&v.volume===0)v.volume=.5;vsl();sync()};
 $('vl').oninput=e=>setVol(e.target.value/100);
 $('bf').onclick=e=>{e.stopPropagation();fs()};
