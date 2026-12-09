@@ -6,7 +6,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
   runApp(const MaterialApp(
     debugShowCheckedModeBanner: false,
     home: MaqamWebView(),
@@ -78,7 +78,7 @@ class _MaqamWebViewState extends State<MaqamWebView> {
       ]);
     } else {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     }
   }
 
