@@ -290,6 +290,8 @@ html.wide.tv .ch .n div{font-size:1.05rem}
 html.wide #pw:not(.fs){max-width:min(var(--pw),calc(100vh * 16 / 9))}
 #pw{width:100%;aspect-ratio:16 / 9}
 #pw.fs{width:100vw;height:100vh;height:100dvh}
+/* ملء الشاشة على جوال عمودي إذا رفض المتصفح قفل الاتجاه: تدوير المشغل 90° */
+#pw.fs.rot{inset:auto;top:0;left:0;width:100vh;height:100vw;height:100dvw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
 
 
 /* ===== التحكم بالريموت (D-pad) ===== */
@@ -1601,19 +1603,30 @@ function cycleFit(){
 }
 
 let nat=false;
+/* قفل الوضع الأفقي بعد دخول ملء الشاشة فعليًا؛ وإن رفض المتصفح القفل والشاشة عمودية ندوّر المشغل بالـCSS */
+function goLandscape(){
+  if(window.FlutterFs)return; /* داخل تطبيق الأندرويد: التطبيق نفسه يدير الاتجاه */
+  let p;
+  try{p=screen.orientation.lock('landscape')}catch(e){p=Promise.reject(e)}
+  Promise.resolve(p).catch(()=>{
+    if(pw.classList.contains('fs')&&window.innerHeight>window.innerWidth)pw.classList.add('rot');
+  });
+}
 function fs(){
   if(!pw.classList.contains('fs')){
     pw.classList.add('fs');const r=pw.requestFullscreen||pw.webkitRequestFullscreen;
-    if(r){try{const p=r.call(pw);p&&p.catch&&p.catch(()=>{})}catch(e){}}
-    try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
+    let p=null;
+    if(r){try{p=r.call(pw)}catch(e){}}
+    if(p&&p.then)p.then(goLandscape,goLandscape);else setTimeout(goLandscape,150);
   }else{
-    pw.classList.remove('fs');nat=false;
+    pw.classList.remove('fs','rot');nat=false;
     if(document.fullscreenElement||document.webkitFullscreenElement){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
     try{screen.orientation.unlock()}catch(e){}
   }sync();ui(true)}
+window.addEventListener('resize',()=>{if(pw.classList.contains('rot')&&window.innerWidth>window.innerHeight)pw.classList.remove('rot')});
 ['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{
   const e=document.fullscreenElement||document.webkitFullscreenElement;
-  if(e===pw)nat=true;else if(nat&&!e){nat=false;pw.classList.remove('fs');try{screen.orientation.unlock()}catch(x){}}sync()}));
+  if(e===pw)nat=true;else if(nat&&!e){nat=false;pw.classList.remove('fs','rot');try{screen.orientation.unlock()}catch(x){}}sync()}));
 
 function levels(){
   const h=S.hls;lvls=[];lvl=-1;$('bq').hidden=true;if(!h||!h.levels||h.levels.length<2)return;
