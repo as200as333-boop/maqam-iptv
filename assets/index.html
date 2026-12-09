@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
 <meta name="theme-color" content="#06070a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20viewBox%3D%270%200%20120%20130%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%23f6dd8e%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%23a97f2c%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%27120%27%20height%3D%27130%27%20rx%3D%2726%27%20fill%3D%27%2307080c%27/%3E%3Cpath%20d%3D%27M60%2010L104%2032V74C104%2098%2086%20114%2060%20122C34%20114%2016%2098%2016%2074V32Z%27%20fill%3D%27none%27%20stroke%3D%27url%28%23g%29%27%20stroke-width%3D%276%27/%3E%3Cpath%20d%3D%27M38%2092L60%2038L82%2092M47%2074H73%27%20fill%3D%27none%27%20stroke%3D%27url%28%23g%29%27%20stroke-width%3D%278%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,6 +26,9 @@ input,textarea,select{width:100%;background:#0b0d13;border:1px solid var(--line)
 header{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0}
 #pw{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:16/9;box-shadow:0 12px 40px #0009}
 #pw.fs{position:fixed;inset:0;z-index:50;border-radius:0;aspect-ratio:auto}
+#pw.fs{width:100vw;height:100vh;height:100dvh;max-width:none!important}
+html.wide #pw.fs{width:100vw;max-width:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 video{width:100%;height:100%;background:#000}
 #ov{position:absolute;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;z-index:5;backdrop-filter:blur(4px)}
 #ov .r{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -279,6 +282,15 @@ html.wide.tv .ch{min-height:68px}
 html.wide.tv .ch img{width:48px!important;height:48px!important}
 html.wide.tv .ch .n div{font-size:1.05rem}
 @media (min-width:1900px){html{font-size:20px}}
+@media (orientation:landscape) and (max-height:600px){
+  html.wide #app .box{grid-template-columns:minmax(0,1fr) minmax(220px,32%)}
+  #ctl{bottom:env(safe-area-inset-bottom)}
+}
+/* الحد الأقصى لعرض المشغل: 16:9 من ارتفاع الشاشة، دون تجاوز المساحة المتاحة (حتى تبقى أزرار السابقة/التالية ظاهرة) */
+html.wide #pw:not(.fs){max-width:min(var(--pw),calc(100vh * 16 / 9))}
+#pw{width:100%;aspect-ratio:16 / 9}
+#pw.fs{width:100vw;height:100vh;height:100dvh}
+
 
 /* ===== التحكم بالريموت (D-pad) ===== */
 #pw:focus-visible{outline:4px solid var(--ac2);outline-offset:3px}
@@ -413,20 +425,17 @@ async function pull(quiet){
   const targetUrl=DRIVE+(DRIVE.includes('?')?'&':'?')+'_t='+Date.now();
   const px=getProxy();
   const fetchCloud=async()=>{
-    if(isLocalFile()&&px){
-      try{
-        const rPx=await fetchWithTimeout(wrapProxy(px,targetUrl),{cache:'no-store'},5500);
-        if(rPx.ok)return await rPx.text();
-      }catch(e){}
+    /* Google Apps Script قد يستغرق 5-12 ثانية عند أول طلب، لذلك مهلة أطول ومحاولات متعددة */
+    const tries=[];
+    const direct=ms=>async()=>{const r=await fetchWithTimeout(targetUrl,{cache:'no-store',credentials:'omit',redirect:'follow'},ms);if(!r.ok)throw new Error('HTTP '+r.status);return r.text()};
+    const viaPx=ms=>async()=>{const r=await fetchWithTimeout(wrapProxy(px,targetUrl),{cache:'no-store'},ms);if(!r.ok)throw new Error('proxy HTTP '+r.status);return r.text()};
+    if(isLocalFile()&&px){tries.push(viaPx(15000),direct(20000),viaPx(20000))}
+    else{tries.push(direct(15000));if(px)tries.push(viaPx(15000));tries.push(direct(25000));if(px)tries.push(viaPx(25000))}
+    let last=null;
+    for(const t of tries){
+      try{const txt=await t();JSON.parse(txt);return txt}catch(e){last=e}
     }
-    try{
-      const r=await fetchWithTimeout(targetUrl,{cache:'no-store',credentials:'omit'},5500);
-      if(r.ok)return await r.text();
-    }catch(e){}
-    if(!isLocalFile()&&px){
-      const r2=await fetchWithTimeout(wrapProxy(px,targetUrl),{cache:'no-store'},5500);
-      if(r2.ok)return await r2.text();
-    }
+    window.__syncErr=(last&&last.message)||'unknown';
     throw new Error('cloud_unreachable');
   };
 
@@ -449,7 +458,7 @@ async function pull(quiet){
   }catch(e){
     S.d=jget('mq_data',S.d);inv();
     const hasLocal=S.d.channels.length>0||S.d.accessCodes.length>0||!!S.d.adminHash;
-    $('lst').textContent=hasLocal?'جاهز للدخول (نسخة محفوظة) ✓':'تعذر الاتصال بالسحابة — تأكد من الإنترنت';
+    $('lst').textContent=hasLocal?'جاهز للدخول (نسخة محفوظة) ✓':'تعذر الاتصال بالسحابة — تأكد من الإنترنت ('+(window.__syncErr||'')+')';
     if(!quiet&&!hasLocal)toast('تعذر الجلب من السحابة');
     return hasLocal;
   }
